@@ -1,0 +1,148 @@
+name: Build Winlator YCF
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout this repo (ycf.patch lives here)
+        uses: actions/checkout@v4
+
+      - name: Fetch Winlator NeuralScale v5.0-neuralscale-r1
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules \
+            --branch v5.0-neuralscale-r1 \
+            https://github.com/michaelisomer-cyber/Winlator-NeuralScale.git src
+
+      - name: Apply ycf.patch
+        working-directory: src
+        run: git apply --whitespace=nowarn ../ycf.patch
+
+      - name: Rebrand (app name "ycf Win" + launcher icon)
+        working-directory: src
+        run: |
+          python3 - app/src/main/AndroidManifest.xml <<'PY'
+          import re, sys
+          p = sys.argv[1]
+          s = open(p, encoding="utf-8").read()
+          NAME, ICON = "ycf Win", "@mipmap/ycf_launcher"
+
+          def set_attr(tag, attr, value):
+              pat = re.compile(r'(\s)' + re.escape(attr) + r'="[^"]*"')
+              if pat.search(tag):
+                  return pat.sub(lambda m: m.group(1) + attr + '="' + value + '"', tag, count=1)
+              return re.sub(r'^(<[\w-]+)', lambda m: m.group(1) + '\n        ' + attr + '="' + value + '"', tag, count=1)
+
+          def fix(tag):
+              for a, v in (("android:label", NAME), ("android:icon", ICON), ("android:roundIcon", ICON)):
+                  tag = set_attr(tag, a, v)
+              return tag
+
+          m = re.search(r'<application\b[^>]*>', s, re.S)
+          assert m, "no <application> tag"
+          s = s[:m.start()] + fix(m.group(0)) + s[m.end():]
+
+          def fix_launcher(m):
+              block = m.group(0)
+              if "android.intent.category.LAUNCHER" not in block:
+                  return block
+              open_tag = re.match(r'<[\w-]+\b[^>]*>', block, re.S).group(0)
+              new_tag = open_tag
+              for a, v in (("android:label", NAME), ("android:icon", ICON), ("android:roundIcon", ICON)):
+                  if re.search(r'\s' + re.escape(a) + r'="', open_tag):
+                      new_tag = set_attr(new_tag, a, v)
+              return new_tag + block[len(open_tag):]
+
+          s = re.sub(r'<activity(?:-alias)?\b.*?</activity(?:-alias)?>', fix_launcher, s, flags=re.S)
+          open(p, "w", encoding="utf-8").write(s)
+          print("rebranded:", p)
+          PY
+
+      - name: Bundle DXVK 2.4.1-arm64ec-gplasync
+        working-directory: src
+        run: |
+          mkdir -p app/src/main/assets/contents
+          curl -fL --retry 3 -o app/src/main/assets/contents/dxvk-2.4.1-arm64ec-gplasync.wcp \
+            https://github.com/StevenMXZ/Winlator-Contents/raw/refs/heads/main/DXVK/dxvk-2.4.1-arm64ec-gplasync.wcp
+          ls -la app/src/main/assets/contents
+
+      - name: Remove heavy files (FSR4/QNN upscaler assets)
+        working-directory: src
+        run: |
+          rm -rf app/src/main/assets/fsr4 app/src/main/assets/fsr4_bridge
+          rm -f app/src/main/jniLibs/arm64-v8a/libQnn*.so
+          rm -f app/src/main/assets/proton-11.0-7-arm64ec.tar.zst
+          rm -rf app/src/main/assets/ludashisteam
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Signing key (cached, so each new build installs over the previous one)
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ycf-signing
+          key: ycf-signing-key-v1
+
+      - name: Create signing key if missing
+        run: |
+          d="$RUNNER_TEMP/ycf-signing"
+          mkdir -p "$d"
+          if [ ! -f "$d/ycf.p12" ]; then
+            keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$d/ycf.p12" \
+              -alias upstream -keyalg RSA -keysize 3072 -validity 10000 \
+              -dname 'CN=YCF Winlator' -storepass ycfwinlator -keypass ycfwinlator
+          fi
+          echo "LUDASHI_KEYSTORE_PATH=$d/ycf.p12" >> "$GITHUB_ENV"
+          echo "LUDASHI_STORE_PASSWORD=ycfwinlator" >> "$GITHUB_ENV"
+
+      - name: Prepare native shader tools
+        working-directory: src
+        run: bash .github/scripts/prepare-native-tools.sh
+
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Prepare Gradle
+        working-directory: src
+        run: bash .github/scripts/prepare-gradle.sh
+
+      - name: Build release APK
+        working-directory: src
+        run: >-
+          bash gradlew assembleRelease --no-daemon --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -Pkotlin.compiler.execution.strategy=in-process
+          --no-configuration-cache --stacktrace
+
+      - name: Publish APK as a GitHub Release (does not use the Artifacts quota)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(ls src/app/build/outputs/apk/release/*.apk | head -n1)
+          cp "$apk" Winlator-YCF.apk
+          gh release create "build-${{ github.run_number }}" Winlator-YCF.apk \
+            --repo "${{ github.repository }}" \
+            --title "Winlator YCF #${{ github.run_number }}" \
+            --notes "Build ${{ github.run_number }}"
+          # keep only the 3 newest releases
+          gh release list --repo "${{ github.repository }}" --json tagName -q '.[].tagName' \
+            | tail -n +4 | xargs -r -I{} gh release delete {} --repo "${{ github.repository }}" --cleanup-tag -y
+
+      - name: Upload APK (optional, 1 day)
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: Winlator-YCF
+          path: src/app/build/outputs/apk/release/*.apk
+          retention-days: 1
