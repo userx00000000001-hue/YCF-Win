@@ -1,0 +1,475 @@
+--- a/app/src/main/java/com/winlator/cmod/contents/ContentsManager.java
++++ b/app/src/main/java/com/winlator/cmod/contents/ContentsManager.java
+@@ -21,6 +21,7 @@
+ import java.util.LinkedList;
+ import java.util.List;
+ import java.util.Map;
++import java.util.concurrent.CopyOnWriteArrayList;
+ 
+ public class ContentsManager {
+     public static final String PROFILE_NAME = "profile.json";
+@@ -76,9 +77,11 @@
+     }
+ 
+     private final Context context;
+-    private HashMap<ContentProfile.ContentType, List<ContentProfile>> profilesMap;
+-    private ArrayList<ContentProfile> remoteProfiles;
+-    private List<ContentProfile> freedrenoReleases = new ArrayList<>();
++    // YCF: these are read by several threads (UI, ycf-bundled-contents, ycf-external-sources), so they are
++    // volatile and are only ever replaced as a whole, never modified while another thread may iterate them.
++    private volatile HashMap<ContentProfile.ContentType, List<ContentProfile>> profilesMap;
++    private volatile ArrayList<ContentProfile> remoteProfiles;
++    private volatile List<ContentProfile> freedrenoReleases = new ArrayList<>();
+ 
+     public ContentsManager(Context context) {
+         this.context = context;
+@@ -100,7 +103,7 @@
+ 
+     public void setRemoteProfiles(String json) {
+         try {
+-            remoteProfiles = new ArrayList<>();
++            ArrayList<ContentProfile> parsed = new ArrayList<>(); // YCF: published only when complete
+             JSONArray content = new JSONArray(json);
+             for (int i = 0; i < content.length(); i++) {
+                 try {
+@@ -114,11 +117,12 @@
+                     remoteProfile.type = ContentProfile.ContentType.getTypeByName(object.getString("type"));
+                     remoteProfile.verName = object.getString("verName");
+                     remoteProfile.verCode = object.getInt("verCode");
+-                    remoteProfiles.add(remoteProfile);
++                    parsed.add(remoteProfile);
+                 } catch (JSONException e) {
+                     e.printStackTrace();
+                 }
+             }
++            remoteProfiles = parsed;
+         } catch (JSONException e) {
+             e.printStackTrace();
+         }
+@@ -218,12 +222,21 @@
+ 
+     public void syncContents() {
+         // YCF: do not read the component list while the bundled packages are still being installed.
++        // Waited for outside the lock so that other threads are never blocked behind this wait.
+         BundledContents.awaitBeforeSync();
+-        profilesMap = new HashMap<>();
+-        for (ContentProfile.ContentType type : ContentProfile.ContentType.values()) profilesMap.put(type, new LinkedList<>());
++        syncContentsLocked();
++    }
++
++    // YCF: one sync at a time. The new map is built privately and published at the end, so no thread
++    // ever iterates a list that another thread is still filling (the old ConcurrentModificationException).
++    private synchronized void syncContentsLocked() {
++        HashMap<ContentProfile.ContentType, List<ContentProfile>> map = new HashMap<>();
++        for (ContentProfile.ContentType type : ContentProfile.ContentType.values()) map.put(type, new CopyOnWriteArrayList<>());
++        final List<ContentProfile> freedreno = freedrenoReleases;
++        final List<ContentProfile> remotes = remoteProfiles;
+ 
+         for (ContentProfile.ContentType type : ContentProfile.ContentType.values()) {
+-            List<ContentProfile> profiles = profilesMap.get(type);
++            List<ContentProfile> profiles = map.get(type);
+             File typeFile = getContentTypeDir(context, type);
+             File[] fileList = typeFile.listFiles();
+             if (fileList != null) {
+@@ -239,7 +252,7 @@
+                 }
+             }
+             if (type == ContentProfile.ContentType.CONTENT_TYPE_FREEDRENO) {
+-                for (ContentProfile remote : freedrenoReleases) {
++                for (ContentProfile remote : freedreno) {
+                     boolean installed = false;
+                     for (ContentProfile local : profiles) {
+                         if (local.verCode == remote.verCode && local.verName.equals(remote.verName)) {
+@@ -251,8 +264,8 @@
+                 }
+                 continue;
+             }
+-            if (remoteProfiles != null) {
+-                for (ContentProfile remote : remoteProfiles) {
++            if (remotes != null) {
++                for (ContentProfile remote : remotes) {
+                     if (remote.type == type) {
+                         boolean exists = false;
+                         for (ContentProfile profile : profiles) {
+@@ -269,6 +282,7 @@
+                 }
+             }
+         }
++        profilesMap = map;
+     }
+ 
+     public void extraContentFile(Uri uri, OnInstallFinishedCallback callback) {
+@@ -496,9 +510,11 @@
+     }
+ 
+     public void removeContent(ContentProfile profile) {
+-        if (profilesMap.get(profile.type).contains(profile)) {
++        HashMap<ContentProfile.ContentType, List<ContentProfile>> map = profilesMap;
++        List<ContentProfile> list = map != null ? map.get(profile.type) : null;
++        if (list != null && list.contains(profile)) {
+             FileUtils.delete(getInstallDir(context, profile));
+-            profilesMap.get(profile.type).remove(profile);
++            list.remove(profile);
+             syncContents();
+         }
+     }
+--- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
++++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+@@ -3,8 +3,13 @@
+ import android.app.ActivityManager;
+ import android.content.Context;
+ import android.graphics.Bitmap;
++import android.graphics.Typeface;
+ import android.os.Build;
++import android.text.SpannableStringBuilder;
++import android.text.Spanned;
+ import android.text.TextUtils;
++import android.text.style.ForegroundColorSpan;
++import android.text.style.RelativeSizeSpan;
+ import android.view.LayoutInflater;
+ import android.view.View;
+ import android.view.ViewGroup;
+@@ -26,7 +31,13 @@
+ import com.winlator.cmod.xserver.XServer;
+ 
+ import java.io.BufferedReader;
++import java.io.File;
+ import java.io.FileReader;
++import java.util.ArrayDeque;
++import java.util.Set;
++import java.util.concurrent.ConcurrentHashMap;
++import java.util.concurrent.ExecutorService;
++import java.util.concurrent.Executors;
+ import java.util.Locale;
+ import java.util.Timer;
+ import java.util.TimerTask;
+@@ -37,6 +48,14 @@
+     private final LayoutInflater inflater;
+     private final Object lock = new Object();
+     private Timer timer;
++    // YCF: real executable icons, read in the background and cached by process name.
++    private final ConcurrentHashMap<String, Bitmap> exeIcons = new ConcurrentHashMap<>();
++    private final Set<String> iconRequested = ConcurrentHashMap.newKeySet();
++    private final ExecutorService iconExecutor = Executors.newSingleThreadExecutor(r -> {
++        Thread t = new Thread(r, "ycf-exe-icons");
++        t.setDaemon(true);
++        return t;
++    });
+ 
+     public TaskManagerSidebar(XServerDisplayActivity activity, View rootView) {
+         this.activity = activity;
+@@ -44,12 +63,15 @@
+         this.inflater = LayoutInflater.from(activity);
+ 
+         styleMetricCard(R.id.TVCPUInfoCompact, 18f);
+-        styleMetricCard(R.id.TVMemoryInfo, 11f);
++        styleMetricCard(R.id.TVMemoryInfo, 13f);
+         // YCF: the memory card shows RAM and ZRAM on two lines.
+         TextView memoryValue = rootView.findViewById(R.id.TVMemoryInfo);
+         if (memoryValue != null) {
+             memoryValue.setSingleLine(false);
+             memoryValue.setMaxLines(2);
++            // YCF: same family as the CPU value (medium weight instead of heavy bold), airy lines.
++            memoryValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
++            memoryValue.setLineSpacing(dp(3), 1f);
+         }
+         adjustMetricCardWidths();
+ 
+@@ -66,6 +88,10 @@
+         }
+     }
+ 
++    private float dp(int v) {
++        return v * activity.getResources().getDisplayMetrics().density;
++    }
++
+     private int sidebarPrimary() {
+         return ContextCompat.getColor(activity, R.color.ingame_sidebar_icon_selected);
+     }
+@@ -194,10 +220,15 @@
+                 }
+ 
+                 ImageView ivIcon = itemView.findViewById(R.id.IVIcon);
+-                ivIcon.setImageResource(R.drawable.taskmgr_process);
+-                if (window != null) {
+-                    Bitmap icon = xServer.pixmapManager.getWindowIcon(window);
+-                    if (icon != null) ivIcon.setImageBitmap(icon);
++                ivIcon.setTag(processInfo.name);
++                Bitmap icon = null;
++                if (window != null) icon = xServer.pixmapManager.getWindowIcon(window);
++                // YCF: window icon first, then the icon inside the .exe itself, then the generic one.
++                if (icon == null) icon = exeIcons.get(processInfo.name.toLowerCase(Locale.ROOT));
++                if (icon != null) ivIcon.setImageBitmap(icon);
++                else {
++                    ivIcon.setImageResource(R.drawable.taskmgr_process);
++                    requestExeIcon(processInfo.name, ivIcon);
+                 }
+ 
+                 if (index >= childCount) container.addView(itemView);
+@@ -209,6 +240,71 @@
+         });
+     }
+ 
++    /** Loads the icon of the process' .exe once per name; later refreshes read it from the cache. */
++    private void requestExeIcon(final String processName, final ImageView target) {
++        final String key = processName.toLowerCase(Locale.ROOT);
++        if (!iconRequested.add(key)) return;
++        iconExecutor.execute(() -> {
++            Bitmap bitmap = null;
++            try {
++                File exe = findExecutable(key);
++                if (exe != null) bitmap = PeIconExtractor.extract(exe);
++            } catch (Throwable ignored) {
++            }
++            if (bitmap == null) return;
++            exeIcons.put(key, bitmap);
++            final Bitmap result = bitmap;
++            activity.runOnUiThread(() -> {
++                if (processName.equals(target.getTag())) target.setImageBitmap(result);
++            });
++        });
++    }
++
++    /** Looks for the file in every container's C: drive, then on the other mapped drives (D:, E:...). */
++    private File findExecutable(String lowerName) {
++        File homes = new File(activity.getFilesDir(), "imagefs/home");
++        File[] containers = homes.listFiles();
++        if (containers == null) return null;
++        int budget = 40000; // directories visited, so a huge game library can never stall the thread
++        for (int pass = 0; pass < 2; pass++) {
++            for (File home : containers) {
++                File wine = new File(home, ".wine");
++                File[] roots;
++                if (pass == 0) roots = new File[]{new File(wine, "drive_c")};
++                else {
++                    File[] letters = new File(wine, "dosdevices").listFiles();
++                    if (letters == null) continue;
++                    java.util.ArrayList<File> list = new java.util.ArrayList<>();
++                    for (File l : letters) {
++                        String n = l.getName().toLowerCase(Locale.ROOT);
++                        if (n.length() == 2 && n.endsWith(":") && !n.equals("c:") && !n.equals("z:")) list.add(l);
++                    }
++                    roots = list.toArray(new File[0]);
++                }
++                for (File root : roots) {
++                    ArrayDeque<File> queue = new ArrayDeque<>();
++                    ArrayDeque<Integer> depth = new ArrayDeque<>();
++                    queue.add(root);
++                    depth.add(0);
++                    while (!queue.isEmpty() && budget-- > 0) {
++                        File dir = queue.poll();
++                        int d = depth.poll();
++                        File[] children = dir.listFiles();
++                        if (children == null) continue;
++                        for (File child : children) {
++                            if (child.isDirectory()) {
++                                if (d < 7) { queue.add(child); depth.add(d + 1); }
++                            } else if (child.getName().toLowerCase(Locale.ROOT).equals(lowerName)) {
++                                return child;
++                            }
++                        }
++                    }
++                }
++            }
++        }
++        return null;
++    }
++
+     private void showListItemMenu(View anchorView, ProcessInfo processInfo) {
+         PopupMenu listItemMenu = new PopupMenu(activity, anchorView);
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) listItemMenu.setForceShowIcon(true);
+@@ -289,12 +385,27 @@
+ 
+         TextView info = rootView.findViewById(R.id.TVMemoryInfo);
+         if (info == null) return;
+-        String text = "RAM  " + formatMemoryPair(usedMem, memoryInfo.totalMem);
++        SpannableStringBuilder text = new SpannableStringBuilder();
++        appendMemoryLine(text, "RAM", formatMemoryPair(usedMem, memoryInfo.totalMem));
+         long[] zram = readZram();
+-        if (zram != null) text += "\nZRAM  " + formatMemoryPair(zram[0], zram[1]);
++        if (zram != null) {
++            text.append('\n');
++            appendMemoryLine(text, "ZRAM", formatMemoryPair(zram[0], zram[1]));
++        }
+         info.setText(text);
+     }
+ 
++    // YCF: dim small label + primary-colored value, like the rest of the sidebar.
++    private void appendMemoryLine(SpannableStringBuilder out, String label, String value) {
++        int start = out.length();
++        out.append(label).append("  ");
++        out.setSpan(new ForegroundColorSpan(sidebarSecondary()), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++        out.setSpan(new RelativeSizeSpan(0.85f), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++        int valueStart = out.length();
++        out.append(value);
++        out.setSpan(new ForegroundColorSpan(sidebarPrimary()), valueStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++    }
++
+     /** Returns {usedBytes, totalBytes} of zram swap, or null when no zram/swap is active. */
+     private long[] readZram() {
+         long used = 0, total = 0;
+--- a/app/src/main/res/layout/process_info_list_item.xml
++++ b/app/src/main/res/layout/process_info_list_item.xml
+@@ -12,8 +12,9 @@
+ 
+     <ImageView
+         android:id="@+id/IVIcon"
+-        android:layout_width="24dp"
+-        android:layout_height="24dp" />
++        android:layout_width="30dp"
++        android:layout_height="30dp"
++        android:scaleType="fitCenter" />
+ 
+     <LinearLayout
+         android:layout_width="0dp"
+--- /dev/null
++++ b/app/src/main/java/com/winlator/cmod/winhandler/PeIconExtractor.java
+@@ -0,0 +1,148 @@
++package com.winlator.cmod.winhandler;
++
++import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
++
++import java.io.File;
++import java.io.RandomAccessFile;
++
++/**
++ * YCF: reads the main icon of a Windows .exe (PE32 / PE32+) from its resources, without running it.
++ * Only the resource tree is read, so it is cheap even for very large game executables.
++ */
++public final class PeIconExtractor {
++    private static final int RT_ICON = 3;
++    private static final int RT_GROUP_ICON = 14;
++
++    private PeIconExtractor() {}
++
++    /** Returns the icon, or null when the file has none or cannot be parsed. Never throws. */
++    public static Bitmap extract(File exe) {
++        try (RandomAccessFile f = new RandomAccessFile(exe, "r")) {
++            return new Reader(f).readIcon();
++        } catch (Throwable t) {
++            return null;
++        }
++    }
++
++    private static final class Reader {
++        private final RandomAccessFile f;
++        private int numSections;
++        private long sectionTable;
++        private long resRoot;
++
++        Reader(RandomAccessFile f) { this.f = f; }
++
++        private int u8(long pos) throws Exception { f.seek(pos); return f.read() & 0xFF; }
++        private int u16(long pos) throws Exception { return u8(pos) | (u8(pos + 1) << 8); }
++        private long u32(long pos) throws Exception {
++            f.seek(pos);
++            byte[] b = new byte[4];
++            f.readFully(b);
++            return (b[0] & 0xFFL) | ((b[1] & 0xFFL) << 8) | ((b[2] & 0xFFL) << 16) | ((b[3] & 0xFFL) << 24);
++        }
++
++        private long rvaToOffset(long rva) throws Exception {
++            for (int i = 0; i < numSections; i++) {
++                long s = sectionTable + i * 40L;
++                long virtualSize = u32(s + 8), va = u32(s + 12), rawSize = u32(s + 16), rawPtr = u32(s + 20);
++                long span = Math.max(virtualSize, rawSize);
++                if (rva >= va && rva < va + span) return rawPtr + (rva - va);
++            }
++            return -1;
++        }
++
++        /** Offset (relative to the resource root) of the entry with this id, or -1. High bit = sub directory. */
++        private long findId(long dirOff, int id) throws Exception {
++            int named = u16(dirOff + 12), ids = u16(dirOff + 14);
++            long entries = dirOff + 16 + named * 8L;
++            for (int i = 0; i < ids; i++) {
++                long e = entries + i * 8L;
++                if (u32(e) == id) return u32(e + 4);
++            }
++            return -1;
++        }
++
++        private long firstEntry(long dirOff) throws Exception {
++            int total = u16(dirOff + 12) + u16(dirOff + 14);
++            if (total <= 0) return -1;
++            return u32(dirOff + 16 + 4);
++        }
++
++        /** Follows type -> name -> language to the IMAGE_RESOURCE_DATA_ENTRY and returns its bytes. */
++        private byte[] readLeaf(long typeEntry, Integer wantedId) throws Exception {
++            if ((typeEntry & 0x80000000L) == 0) return null;
++            long nameDir = resRoot + (typeEntry & 0x7FFFFFFFL);
++            long nameEntry = wantedId == null ? firstEntry(nameDir) : findId(nameDir, wantedId);
++            if (nameEntry < 0 || (nameEntry & 0x80000000L) == 0) return null;
++            long langDir = resRoot + (nameEntry & 0x7FFFFFFFL);
++            long dataEntryRel = firstEntry(langDir);
++            if (dataEntryRel < 0 || (dataEntryRel & 0x80000000L) != 0) return null;
++            long dataEntry = resRoot + dataEntryRel;
++            long dataRva = u32(dataEntry), size = u32(dataEntry + 4);
++            long off = rvaToOffset(dataRva);
++            if (off < 0 || size <= 0 || size > 4 * 1024 * 1024) return null;
++            byte[] data = new byte[(int) size];
++            f.seek(off);
++            f.readFully(data);
++            return data;
++        }
++
++        Bitmap readIcon() throws Exception {
++            if (u16(0) != 0x5A4D) return null;                       // "MZ"
++            long pe = u32(0x3C);
++            if (u32(pe) != 0x00004550L) return null;                 // "PE\0\0"
++            numSections = u16(pe + 6);
++            int optSize = u16(pe + 20);
++            long opt = pe + 24;
++            int magic = u16(opt);
++            long dataDirs = opt + (magic == 0x20B ? 112 : 96);
++            long resRva = u32(dataDirs + 16);
++            if (resRva == 0) return null;
++            sectionTable = opt + optSize;
++            resRoot = rvaToOffset(resRva);
++            if (resRoot < 0) return null;
++
++            long groupType = findId(resRoot, RT_GROUP_ICON);
++            byte[] group = readLeaf(groupType, null);
++            if (group == null || group.length < 6) return null;
++            int count = (group[4] & 0xFF) | ((group[5] & 0xFF) << 8);
++
++            // Pick the biggest icon up to 128 px (best quality for a 28dp view), preferring more colors.
++            int bestId = -1, bestW = -1, bestBits = -1;
++            for (int i = 0; i < count && 6 + (i + 1) * 14 <= group.length; i++) {
++                int p = 6 + i * 14;
++                int w = group[p] & 0xFF; if (w == 0) w = 256;
++                int bits = (group[p + 6] & 0xFF) | ((group[p + 7] & 0xFF) << 8);
++                int id = (group[p + 12] & 0xFF) | ((group[p + 13] & 0xFF) << 8);
++                int score = w <= 128 ? w : 0;
++                if (score > bestW || (score == bestW && bits > bestBits)) {
++                    bestW = score; bestBits = bits; bestId = id;
++                }
++            }
++            if (bestId < 0) return null;
++
++            long iconType = findId(resRoot, RT_ICON);
++            byte[] data = readLeaf(iconType, bestId);
++            if (data == null || data.length < 8) return null;
++
++            if ((data[0] & 0xFF) == 0x89 && data[1] == 'P' && data[2] == 'N' && data[3] == 'G')
++                return BitmapFactory.decodeByteArray(data, 0, data.length);
++
++            // Raw DIB: wrap it in a one-image .ico file, which Android can decode.
++            byte[] ico = new byte[22 + data.length];
++            ico[2] = 1; ico[4] = 1;                                   // type = icon, count = 1
++            int w = (data[4] & 0xFF) | ((data[5] & 0xFF) << 8);
++            int h = ((data[8] & 0xFF) | ((data[9] & 0xFF) << 8)) / 2; // DIB height includes the AND mask
++            ico[6] = (byte) (w >= 256 ? 0 : w);
++            ico[7] = (byte) (h >= 256 ? 0 : h);
++            ico[10] = 1;                                              // planes
++            ico[12] = (byte) (bestBits & 0xFF); ico[13] = (byte) ((bestBits >> 8) & 0xFF);
++            int len = data.length;
++            ico[14] = (byte) len; ico[15] = (byte) (len >> 8); ico[16] = (byte) (len >> 16); ico[17] = (byte) (len >> 24);
++            ico[18] = 22;                                             // image data offset
++            System.arraycopy(data, 0, ico, 22, data.length);
++            return BitmapFactory.decodeByteArray(ico, 0, ico.length);
++        }
++    }
++}
