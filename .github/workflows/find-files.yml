@@ -1,0 +1,41 @@
+name: Find source files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  find:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch Winlator NeuralScale (no submodules, fast)
+        run: |
+          git clone --depth 1 --branch v5.0-neuralscale-r1 \
+            https://github.com/michaelisomer-cyber/Winlator-NeuralScale.git src
+
+      - name: Collect the files
+        working-directory: src
+        run: |
+          mkdir -p ../out
+          J=app/src/main/java/com/winlator/cmod
+          {
+            ls $J/ui/library/*.kt
+            ls $J/ui/ModernSidebarHost.kt $J/ui/shortcut/ShortcutEditorV2.kt $J/container/Shortcut.java $J/XServerDisplayActivity.java
+            grep -rIl --include='*.kt' --include='*.java' -e 'Processes:' -e 'TaskManager' -e 'LLSubFPS' -e 'RuntimeStatusCard' app/src/main || true
+          } | sort -u > ../out/list.txt
+          cat ../out/list.txt
+          while read -r f; do
+            [ -f "$f" ] && cp "$f" "../out/$(echo "$f" | sed 's#/#__#g').txt"
+          done < ../out/list.txt
+
+      - name: Publish as a release (no Artifacts quota)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "files-${{ github.run_number }}" out/* \
+            --repo "${{ github.repository }}" \
+            --title "Source files #${{ github.run_number }}" \
+            --notes "Extracted files"
