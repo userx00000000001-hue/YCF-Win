@@ -1,0 +1,275 @@
+diff --git a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+index 03a92be..198e698 100644
+--- a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
++++ b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+@@ -3752,6 +3752,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
+             if (envVars.has("EXTRA_EXEC_ARGS")) {
+                 args += " " + envVars.get("EXTRA_EXEC_ARGS");
+                 envVars.remove("EXTRA_EXEC_ARGS");
++            } else if (installExplorerPlusPlus()) {
++                // YCF: Explorer++ replaces the Wine file manager (wfm.exe), which froze when switching drives.
++                args += "/dir " + StringUtils.escapeDOSPath("C:\\Explorer++") + " \"Explorer++.exe\"";
+             } else {
+                 args += "\"wfm.exe\"";
+             }
+@@ -3762,6 +3765,29 @@ public class XServerDisplayActivity extends AppCompatActivity {
+         return command;
+     }
+ 
++    /** YCF: copies the bundled Explorer++ to C:\\Explorer++ of the container. False -> fall back to wfm.exe. */
++    private boolean installExplorerPlusPlus() {
++        try {
++            if (container == null) return false;
++            File dir = new File(container.getRootDir(), ".wine/drive_c/Explorer++");
++            File exe = new File(dir, "Explorer++.exe");
++            if (exe.isFile() && exe.length() > 0) return true;
++            if (!dir.isDirectory() && !dir.mkdirs()) return false;
++            File tmp = new File(dir, "Explorer++.exe.tmp");
++            try (InputStream in = getAssets().open("explorerpp/Explorer++.exe");
++                 java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
++                byte[] buf = new byte[65536];
++                int n;
++                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
++            }
++            if (!tmp.renameTo(exe)) { tmp.delete(); return false; }
++            FileUtils.chmod(exe, 0771);
++            return true;
++        } catch (Throwable t) {
++            return false; // asset missing or not writable
++        }
++    }
++
+     private String getExecutable() {
+         String filename = "wfm.exe";
+         if (shortcut != null && shortcut.path != null) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/SidebarCleanupView.java b/app/src/main/java/com/winlator/cmod/ui/SidebarCleanupView.java
+index 7aeb623..c5bb5f3 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/SidebarCleanupView.java
++++ b/app/src/main/java/com/winlator/cmod/ui/SidebarCleanupView.java
+@@ -130,37 +130,16 @@ public class SidebarCleanupView extends View implements SharedPreferences.OnShar
+             metrics.setTag(TAG_HUD_OPTIONS);
+             metrics.setOrientation(LinearLayout.VERTICAL);
+ 
++            // YCF: only the factory metrics are offered; dual-cell correction is removed.
+             addHudOptionRow(metrics,
+                     "FPS", WinlatorHUD.SHOW_FPS,
+-                    "Renderer", WinlatorHUD.SHOW_RENDERER);
+-            addHudOptionRow(metrics,
+-                    "GPU Usage", WinlatorHUD.SHOW_GPU_USAGE,
+-                    "GPU Name", WinlatorHUD.SHOW_GPU_NAME);
+-            addHudOptionRow(metrics,
+-                    "CPU Usage", WinlatorHUD.SHOW_CPU_USAGE,
+-                    "CPU Temp", WinlatorHUD.SHOW_CPU_TEMP);
++                    "GPU Usage", WinlatorHUD.SHOW_GPU_USAGE);
+             addHudOptionRow(metrics,
+                     "RAM", WinlatorHUD.SHOW_RAM,
+                     "Power", WinlatorHUD.SHOW_POWER);
+             addHudOptionRow(metrics,
+                     "Battery Temp", WinlatorHUD.SHOW_BATTERY_TEMP,
+-                    "Charge State", WinlatorHUD.SHOW_CHARGE_STATE);
+-
+-            SharedPreferences hudPrefs = getContext().getSharedPreferences(
+-                    WinlatorHUD.PREFS, Context.MODE_PRIVATE);
+-            Switch dualCell = new Switch(getContext());
+-            dualCell.setTag("dual_cell");
+-            dualCell.setText("Dual-cell correction");
+-            dualCell.setTextColor(resolveColor(R.attr.ingameSidebarOnSurface, 0xFFFFFFFF));
+-            dualCell.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+-            dualCell.setGravity(Gravity.CENTER_VERTICAL);
+-            dualCell.setChecked(hudPrefs.getBoolean(WinlatorHUD.KEY_DUAL_CELL, false));
+-            dualCell.setOnCheckedChangeListener((buttonView, isChecked) -> {
+-                if (!syncingHudOptions)
+-                    hudPrefs.edit().putBoolean(WinlatorHUD.KEY_DUAL_CELL, isChecked).apply();
+-            });
+-            metrics.addView(dualCell, new LinearLayout.LayoutParams(
+-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
++                    null, 0);
+ 
+             modernOptions.addView(metrics, 0, new LinearLayout.LayoutParams(
+                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+@@ -177,7 +156,8 @@ public class SidebarCleanupView extends View implements SharedPreferences.OnShar
+         row.setGravity(Gravity.CENTER_VERTICAL);
+ 
+         row.addView(createHudMetricCheckBox(leftLabel, leftBit), weightedHudOptionParams());
+-        row.addView(createHudMetricCheckBox(rightLabel, rightBit), weightedHudOptionParams());
++        if (rightLabel != null) row.addView(createHudMetricCheckBox(rightLabel, rightBit), weightedHudOptionParams());
++        else row.addView(new View(getContext()), weightedHudOptionParams());
+         parent.addView(row, new LinearLayout.LayoutParams(
+                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+     }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageDialog.kt b/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageDialog.kt
+index 2879a9e..60de5b0 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageDialog.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageDialog.kt
+@@ -2,6 +2,7 @@ package com.winlator.cmod.ui.containers
+ 
+ import com.winlator.cmod.R
+ import android.text.format.Formatter
++import android.widget.Toast
+ import android.view.ViewGroup
+ import androidx.activity.compose.BackHandler
+ import androidx.appcompat.app.AppCompatActivity
+@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.dp
+ import com.winlator.cmod.container.Container
+ import com.winlator.cmod.ui.theme.*
+ import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+ import java.io.File
+ 
+@@ -56,7 +58,10 @@ object ContainerStorageDialog {
+                             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}) {
+                             ThemedDialogTitle(containerName)
+                             var sizes by remember { mutableStateOf<StorageUsage?>(null) }
+-                            LaunchedEffect(containerRoot) {
++                            var clearing by remember { mutableStateOf(false) }
++                            var reload by remember { mutableIntStateOf(0) }
++                            val scope = rememberCoroutineScope()
++                            LaunchedEffect(containerRoot, reload) {
+                                 sizes = withContext(Dispatchers.IO) { ContainerStorageUsage.measure(containerRoot) }
+                             }
+                             ThemedDialogScrollBody(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+@@ -69,8 +74,22 @@ object ContainerStorageDialog {
+                                 }
+                             }
+                             Spacer(Modifier.height(16.dp))
+-                            OutlinedButton({ dismiss(activity) }, Modifier.align(Alignment.End)) {
+-                                Text(activity.getString(R.string.ui_close))
++                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
++                                OutlinedButton(
++                                    onClick = {
++                                        clearing = true
++                                        scope.launch {
++                                            val ok = withContext(Dispatchers.IO) { ContainerStorageUsage.clearCache(containerRoot) }
++                                            clearing = false
++                                            reload++
++                                            Toast.makeText(activity, if (ok) "Cache cleared" else "Some cache files could not be removed", Toast.LENGTH_SHORT).show()
++                                        }
++                                    },
++                                    enabled = !clearing && sizes != null && sizes!!.cache > 0L,
++                                ) { Text("Clear cache") }
++                                OutlinedButton({ dismiss(activity) }) {
++                                    Text(activity.getString(R.string.ui_close))
++                                }
+                             }
+                         }
+                     }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageUsage.kt b/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageUsage.kt
+index ebe8c8e..cdaa8c5 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageUsage.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/containers/ContainerStorageUsage.kt
+@@ -45,4 +45,30 @@ internal object ContainerStorageUsage {
+         cache[key] = Cached(now, usage)
+         return usage
+     }
++
++    // YCF: empties <container>/.cache (shader / pipeline caches). Links are never followed.
++    fun clearCache(root: File): Boolean {
++        val dir = File(root, ".cache")
++        cache.remove(root.absolutePath)
++        if (!dir.exists()) return true
++        var ok = true
++        try {
++            Files.walkFileTree(dir.toPath(), object : SimpleFileVisitor<Path>() {
++                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
++                    if (!file.toFile().delete()) ok = false
++                    return FileVisitResult.CONTINUE
++                }
++                override fun visitFileFailed(file: Path, error: IOException): FileVisitResult {
++                    ok = false
++                    return FileVisitResult.CONTINUE
++                }
++                override fun postVisitDirectory(d: Path, error: IOException?): FileVisitResult {
++                    if (d != dir.toPath() && !d.toFile().delete()) ok = false
++                    return FileVisitResult.CONTINUE
++                }
++            })
++        } catch (_: IOException) { ok = false }
++        cache.remove(root.absolutePath)
++        return ok
++    }
+ }
+diff --git a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java b/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
+index 10fca67..4ab5829 100644
+--- a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
++++ b/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
+@@ -60,9 +60,10 @@ public class WinlatorHUD extends View {
+     public static final int SHOW_BATT = SHOW_POWER;
+ 
+     private static final int LEGACY_SHOW_DEFAULT = 0x6F;
+-    private static final int SHOW_DEFAULT = SHOW_FPS | SHOW_GPU_USAGE | SHOW_CPU_USAGE
+-            | SHOW_POWER | SHOW_RENDERER | SHOW_RAM | SHOW_GPU_NAME | SHOW_CPU_TEMP
+-            | SHOW_BATTERY_TEMP | SHOW_CHARGE_STATE;
++    // YCF: factory HUD = FPS, GPU usage, RAM, power, battery temp. The other metrics are hidden from
++    // the sidebar and always off; masking with SHOW_DEFAULT also cleans up older saved preferences.
++    private static final int SHOW_DEFAULT = SHOW_FPS | SHOW_GPU_USAGE | SHOW_POWER | SHOW_RAM
++            | SHOW_BATTERY_TEMP;
+ 
+     private static final int C_BG = Color.argb(180, 0, 0, 0);
+     private static final int C_WHITE = Color.WHITE;
+@@ -172,7 +173,7 @@ public class WinlatorHUD extends View {
+                 if (!KEY_SHOW.equals(key)) return;
+                 uiHandler.post(() -> {
+                     // Read the latest value: several toggles may change before this runs.
+-                    int newMask = sharedPreferences.getInt(KEY_SHOW, SHOW_DEFAULT);
++                    int newMask = sharedPreferences.getInt(KEY_SHOW, SHOW_DEFAULT) & SHOW_DEFAULT;
+                     if (showMask == newMask) return;
+                     showMask = newMask;
+                     if ((newMask & SHOW_GPU_USAGE) == 0) stopGpuSampling();
+@@ -662,9 +663,7 @@ public class WinlatorHUD extends View {
+                 if (powerUw != 0L) watts = Math.abs(powerUw) / 1_000_000f;
+             }
+ 
+-            if (watts > 0f && prefs.getBoolean(KEY_DUAL_CELL, false)) {
+-                watts *= 2f;
+-            }
++            // YCF: dual-cell correction removed (always off).
+ 
+             int mw = watts > 0f ? Math.round(watts * 1000f) : -1;
+             boolean chargingChanged = charging != snapCharging;
+diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+index 986d4a6..dd3bfd5 100644
+--- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
++++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+@@ -63,7 +63,7 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+         this.inflater = LayoutInflater.from(activity);
+ 
+         styleMetricCard(R.id.TVCPUInfoCompact, 18f);
+-        styleMetricCard(R.id.TVMemoryInfo, 13f);
++        styleMetricCard(R.id.TVMemoryInfo, 16f);
+         // YCF: the memory card shows RAM and ZRAM on two lines.
+         TextView memoryValue = rootView.findViewById(R.id.TVMemoryInfo);
+         if (memoryValue != null) {
+@@ -71,7 +71,8 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+             memoryValue.setMaxLines(2);
+             // YCF: same family as the CPU value (medium weight instead of heavy bold), airy lines.
+             memoryValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+-            memoryValue.setLineSpacing(dp(3), 1f);
++            memoryValue.setLineSpacing(dp(4), 1f);
++            memoryValue.setTextSize(16f);
+         }
+         adjustMetricCardWidths();
+ 
+@@ -400,7 +401,7 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+         int start = out.length();
+         out.append(label).append("  ");
+         out.setSpan(new ForegroundColorSpan(sidebarSecondary()), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-        out.setSpan(new RelativeSizeSpan(0.85f), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++        out.setSpan(new RelativeSizeSpan(0.8f), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+         int valueStart = out.length();
+         out.append(value);
+         out.setSpan(new ForegroundColorSpan(sidebarPrimary()), valueStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+diff --git a/app/src/main/res/layout/left_sidebar_original.xml b/app/src/main/res/layout/left_sidebar_original.xml
+index 305f0ab..4f5525a 100644
+--- a/app/src/main/res/layout/left_sidebar_original.xml
++++ b/app/src/main/res/layout/left_sidebar_original.xml
+@@ -219,7 +219,8 @@
+                         android:layout_width="match_parent"
+                         android:layout_height="48dp"
+                         android:gravity="center_vertical"
+-                        android:orientation="horizontal">
++                        android:orientation="horizontal"
++                        android:visibility="gone">
+                         <TextView
+                             android:layout_width="0dp"
+                             android:layout_height="wrap_content"
