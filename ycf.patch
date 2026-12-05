@@ -406,23 +406,62 @@ index e42f21d..2ae03e4 100644
          }
      }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
-index 55344f1..7661dd4 100644
+index 55344f1..3c0fedf 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
-@@ -169,12 +169,8 @@ private fun Sidebar(state: ModernSidebarController) {
+@@ -68,8 +68,28 @@ class ModernSidebarController internal constructor(internal val activity: XServe
+             revision++
+         }
+     }
++    // YCF: the Task Manager needs room for full process names, so the drawer grows to about half
++    // of the screen while it is selected and goes back to its normal width for every other panel.
++    private var drawerBaseWidth = Int.MIN_VALUE
++    internal fun applyPanelWidth(panel: Int) {
++        var v: View = root
++        while (v.parent is View && v.parent !is androidx.drawerlayout.widget.DrawerLayout) v = v.parent as View
++        if (v.parent !is androidx.drawerlayout.widget.DrawerLayout) return
++        val lp = v.layoutParams ?: return
++        if (drawerBaseWidth == Int.MIN_VALUE) drawerBaseWidth = lp.width
++        if (drawerBaseWidth <= 0) return // match_parent / wrap_content: leave the layout alone
++        val target = if (panel == R.id.LLSubTaskManager)
++            maxOf(drawerBaseWidth, (activity.resources.displayMetrics.widthPixels * 0.5f).toInt())
++        else drawerBaseWidth
++        if (lp.width != target) {
++            lp.width = target
++            v.layoutParams = lp
++            v.requestLayout()
++        }
++    }
+     internal fun select(panel: Int) {
+         selected = panel
++        applyPanelWidth(panel)
+         val button = when (panel) {
+             R.id.LLSubGraphics -> R.id.BTItemGraphics
+             R.id.LLSubScreen -> R.id.BTItemScreen
+@@ -136,7 +156,7 @@ private fun Sidebar(state: ModernSidebarController) {
+                         Icon(painterResource(section.icon), stringResource(section.label), Modifier.size(23.dp))
+                     }
+                 }
+-                if (com.winlator.cmod.steam.SteamSocial.enabled(state.activity)) RailButton(state.selected == -310, { state.selected = -310 }, cellSize) {
++                if (com.winlator.cmod.steam.SteamSocial.enabled(state.activity)) RailButton(state.selected == -310, { state.selected = -310; state.applyPanelWidth(-310) }, cellSize) {
+                     Icon(Icons.Outlined.People, stringResource(R.string.steam_friends))
+                 }
+                 HorizontalDivider(Modifier.padding(vertical = 4.dp), color = dividerColor())
+@@ -168,13 +188,6 @@ private fun Sidebar(state: ModernSidebarController) {
+                         Text(stringResource(section.label),
                              style = MaterialTheme.typography.titleLarge,
                              fontWeight = FontWeight.SemiBold)
-                         if (panel == R.id.LLSubGraphics) {
+-                        if (panel == R.id.LLSubGraphics) {
 -                            Fsr4NpuCard(state, revision)
-                             RuntimeStatusCard(state.activity.sidebarRuntimeStatusRows)
-                         }
+-                            RuntimeStatusCard(state.activity.sidebarRuntimeStatusRows)
+-                        }
 -                        if (panel == R.id.LLSubFPS) {
 -                            Fsr4NpuCard(state, revision)
 -                        }
                          if (panel == R.id.LLSubScreen) FullscreenModeSelector(state)
                          if (source is ViewGroup)
                              LegacyFields(source, revision, true, state::refresh,
-@@ -344,340 +340,7 @@ private fun FullscreenModeSelector(state: ModernSidebarController) {
+@@ -344,340 +357,7 @@ private fun FullscreenModeSelector(state: ModernSidebarController) {
      }
  }
  
@@ -618,7 +657,7 @@ index 55344f1..7661dd4 100644
 -                    }
 -                )
 -            }
--
+ 
 -            if (!sessionActive) {
 -                Text(
 -                    if (spoofSavedOn) "DLSS Spoof enabled \u2014 relaunch game to unlock DLSS & multi-backend upscaler."
@@ -726,7 +765,7 @@ index 55344f1..7661dd4 100644
 -                        color = if (status.layerLoaded) Color(0xFF81C995) else MaterialTheme.colorScheme.tertiary
 -                    )
 -                }
- 
+-
 -                if (status.active && isFallback && status.reason.isNotBlank()) {
 -                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
 -                        Text("Note", Modifier.weight(0.9f), style = MaterialTheme.typography.bodySmall)
@@ -815,7 +854,7 @@ index 8c4d167..fc034ee 100644
                  SettingChoice(uiStr(R.string.ui_display_server), displayServer,
                      listOf("X11", "X++")) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt b/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt
-index 36c3123..9aca76c 100644
+index 36c3123..5c46c65 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt
 @@ -157,10 +157,6 @@ internal fun LibraryRoot(
@@ -879,6 +918,118 @@ index 36c3123..9aca76c 100644
          LibraryTopIcon(Icons.Outlined.Home, true) {}
          LibraryTopIcon(Icons.Outlined.Dns, false) { activity?.navigateToMainDestination(R.id.main_menu_containers) }
          LibraryTopIcon(Icons.Outlined.SportsEsports, false) { activity?.navigateToMainDestination(R.id.main_menu_input_controls) }
+@@ -435,10 +430,11 @@ private fun LibraryFilterChip(label: String, selected: Boolean, click: () -> Uni
+ @Composable
+ internal fun CompactArtworkCard(item: LibraryItem, cb: LibraryCallbacks) {
+     RequestArtworkCompat(item, cb)
++    var quickMenu by remember { mutableStateOf(false) }
+     Surface(
+         modifier = Modifier.fillMaxWidth().height(92.dp).combinedClickable(
+-            onClick = { cb.onOpen(item.shortcutPath) },
+-            onLongClick = { cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_SETTINGS) }
++            onClick = { cb.onRun(item.shortcutPath) },
++            onLongClick = { quickMenu = true }
+         ),
+         shape = RoundedCornerShape(15.dp),
+         color = MaterialTheme.colorScheme.surface,
+@@ -472,9 +468,8 @@ internal fun CompactArtworkCard(item: LibraryItem, cb: LibraryCallbacks) {
+                     Text(item.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                     LibraryStoreLabel(item, false)
+                 }
+-                PlayCompat(item, cb, false)
+-                MenuButtonCompat(item, cb, false)
+             }
++            if (quickMenu) LibraryQuickMenu(item, cb) { quickMenu = false }
+         }
+     }
+ }
+@@ -483,10 +478,11 @@ internal fun CompactArtworkCard(item: LibraryItem, cb: LibraryCallbacks) {
+ @Composable
+ internal fun CoverArtworkCard(item: LibraryItem, cb: LibraryCallbacks) {
+     RequestArtworkCompat(item, cb)
++    var quickMenu by remember { mutableStateOf(false) }
+     Surface(
+         modifier = Modifier.fillMaxWidth().combinedClickable(
+-            onClick = { cb.onOpen(item.shortcutPath) },
+-            onLongClick = { cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_SETTINGS) }
++            onClick = { cb.onRun(item.shortcutPath) },
++            onLongClick = { quickMenu = true }
+         ),
+         shape = RoundedCornerShape(16.dp),
+         color = MaterialTheme.colorScheme.surface,
+@@ -495,12 +491,11 @@ internal fun CoverArtworkCard(item: LibraryItem, cb: LibraryCallbacks) {
+         Box(Modifier.aspectRatio(.72f)) {
+             ArtworkCompat(userArtworkPath(item) ?: item.coverPath ?: item.bannerPath ?: item.iconPath, item.fallbackIcon, Modifier.fillMaxSize())
+             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color.Black.copy(.92f)))))
+-            Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 50.dp, bottom = 13.dp)) {
++            Column(Modifier.align(Alignment.BottomStart).padding(start = 14.dp, end = 14.dp, bottom = 13.dp)) {
+                 Text(item.name, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                 LibraryStoreLabel(item, true)
+             }
+-            Box(Modifier.align(Alignment.TopEnd)) { MenuButtonCompat(item, cb, true) }
+-            Box(Modifier.align(Alignment.BottomEnd).padding(9.dp)) { PlayCompat(item, cb, true) }
++            if (quickMenu) LibraryQuickMenu(item, cb) { quickMenu = false }
+         }
+     }
+ }
+@@ -532,26 +527,41 @@ private fun ArtworkCompat(path: String?, fallback: Bitmap?, modifier: Modifier)
+     else Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))
+ }
+ 
++// YCF: long-press popup shown in front of the shortcut card (replaces the details page,
++// the three-dots button and the small Play circle).
+ @Composable
+-private fun PlayCompat(item: LibraryItem, cb: LibraryCallbacks, overlay: Boolean) {
+-    Surface(
+-        onClick = { cb.onRun(item.shortcutPath) },
+-        modifier = Modifier.size(42.dp),
+-        shape = CircleShape,
+-        color = if (overlay) Color.Black.copy(.72f) else MaterialTheme.colorScheme.surfaceVariant,
+-        contentColor = if (overlay) Color.White else MaterialTheme.colorScheme.onSurface
+-    ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Outlined.PlayArrow, uiStr(R.string.play)) } }
+-}
+-
+-@Composable
+-private fun MenuButtonCompat(item: LibraryItem, cb: LibraryCallbacks, light: Boolean) {
+-    var open by remember { mutableStateOf(false) }
+-    IconButton(onClick = { open = true }) {
+-        Icon(Icons.Outlined.MoreVert, uiStr(R.string.ui_more_options), tint = if (light) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
++private fun LibraryQuickMenu(item: LibraryItem, cb: LibraryCallbacks, dismiss: () -> Unit) {
++    val context = androidx.compose.ui.platform.LocalContext.current
++    val resolved by produceState<Pair<Boolean, com.winlator.cmod.container.Shortcut?>>(false to null, item.shortcutPath) {
++        value = true to withContext(Dispatchers.IO) { resolveLibraryShortcut(context, item.shortcutPath) }
+     }
+-    if (open) LibraryItemMenuCompat(item, cb) { open = false }
++    val (loaded, shortcut) = resolved
++    if (!loaded) return
++    if (shortcut == null) {
++        // Store/virtual entries have no local .desktop file: keep the old behaviour.
++        LaunchedEffect(item.shortcutPath) {
++            dismiss()
++            cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_SETTINGS)
++        }
++        return
++    }
++    com.winlator.cmod.ui.shortcut.ShortcutQuickMenu(
++        shortcut = shortcut,
++        onSettings = { dismiss(); cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_SETTINGS) },
++        onRemove = { dismiss(); cb.onAction(item.shortcutPath, LibraryComposeHost.ACTION_REMOVE) },
++        onDismiss = dismiss
++    )
+ }
+ 
++private fun resolveLibraryShortcut(context: android.content.Context, path: String): com.winlator.cmod.container.Shortcut? = runCatching {
++    val file = java.io.File(path)
++    if (!file.isFile) return@runCatching null
++    val dir = file.parentFile?.canonicalPath ?: return@runCatching null
++    com.winlator.cmod.container.ContainerManager(context).containers
++        .firstOrNull { java.io.File(it.desktopDir.toString()).canonicalPath == dir }
++        ?.let { com.winlator.cmod.container.Shortcut(it, file) }
++}.getOrNull()
++
+ @OptIn(ExperimentalMaterial3Api::class)
+ @Composable
+ internal fun LibraryItemMenuCompat(item: LibraryItem, cb: LibraryCallbacks, close: () -> Unit) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/LandscapePagerCore.kt b/app/src/main/java/com/winlator/cmod/ui/library/LandscapePagerCore.kt
 index 806d0e9..f85cc3d 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/LandscapePagerCore.kt
@@ -4522,10 +4673,21 @@ index d9fdbdb..33b5b9a 100644
 +    )
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-index 80441a9..16ddd36 100644
+index 80441a9..2990773 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-@@ -104,7 +104,6 @@ import com.winlator.cmod.ui.settings.DriverOption
+@@ -26,6 +26,10 @@ import androidx.compose.foundation.layout.imePadding
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.widthIn
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.LazyRow
+ import androidx.compose.foundation.lazy.items
+@@ -104,7 +108,6 @@ import com.winlator.cmod.ui.settings.DriverOption
  import com.winlator.cmod.ui.settings.DxvkAsyncMode
  import com.winlator.cmod.ui.settings.EnvironmentVariablesEditor
  import com.winlator.cmod.ui.settings.FrameGenerationSettings
@@ -4533,7 +4695,7 @@ index 80441a9..16ddd36 100644
  import com.winlator.cmod.ui.settings.DDrawWrapperChoice
  import com.winlator.cmod.ui.settings.SettingChoice
  import com.winlator.cmod.ui.settings.SettingDriverChoice
-@@ -196,7 +195,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
+@@ -196,7 +199,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
      var displayXPresentMode by mutableStateOf(shortcut.getDisplayXPresentMode())
      var displayXPrecisePresentation by mutableStateOf(shortcut.getDisplayXPrecisePresentation())
      var frameGenEngine by mutableStateOf(
@@ -4542,7 +4704,7 @@ index 80441a9..16ddd36 100644
      )
      var frameGenEnabled by mutableStateOf(
          shortcut.getExtra("frameGen", container.getExtra("frameGen", "0")) == "1"
-@@ -294,6 +293,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
+@@ -294,6 +297,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
      var disableXInput by mutableStateOf(shortcut.getExtra("disableXinput", "0") == "1")
      var relativeMouse by mutableStateOf(shortcut.getExtra("enableRelativeMouse", "0") == "1")
      var hideCursor by mutableStateOf(shortcut.getExtra("hideCursor", "0") == "1")
@@ -4550,7 +4712,7 @@ index 80441a9..16ddd36 100644
      var disableMouse by mutableStateOf(shortcut.getExtra("disableMouse", "0") == "1")
      var simulatedTouch by mutableStateOf(shortcut.getExtra("simTouchScreen", "0") == "1")
      var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology()) "1" else "0") == "1")
-@@ -494,9 +494,15 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -494,9 +498,15 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
          }
      }
      val catalog by produceState<SettingsCatalog?>(null, state.arm64, state.revision, state.dxvkVersion, state.vkd3dVersion, state.driverVersion) {
@@ -4567,7 +4729,7 @@ index 80441a9..16ddd36 100644
          )
      }
  
-@@ -569,13 +575,18 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -569,13 +579,18 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
      }
  
      var category by remember { mutableStateOf("General") }
@@ -4587,7 +4749,7 @@ index 80441a9..16ddd36 100644
      )
      val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
  
-@@ -638,7 +649,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -638,7 +653,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
                              category, state, catalog, screenEntries, graphicsEntries, audioEntries,
                              wrapperEntries, localeEntries, soundFonts, gpuNames, fexPresets, boxPresets,
                              profiles, containers, ::environmentLabel, ::changeContainer, ::createContainer, ::enterContainer,
@@ -4596,7 +4758,7 @@ index 80441a9..16ddd36 100644
                          )
                      }
                  }
-@@ -664,7 +675,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -664,7 +679,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
                              category, state, catalog, screenEntries, graphicsEntries, audioEntries,
                              wrapperEntries, localeEntries, soundFonts, gpuNames, fexPresets, boxPresets,
                              profiles, containers, ::environmentLabel, ::changeContainer, ::createContainer, ::enterContainer,
@@ -4605,7 +4767,7 @@ index 80441a9..16ddd36 100644
                          )
                      }
                  }
-@@ -968,7 +979,8 @@ private fun ShortcutCategoryV2(
+@@ -968,7 +983,8 @@ private fun ShortcutCategoryV2(
      enterContainer: () -> Unit,
      installRuntime: (String, String, (String) -> Unit) -> Unit,
      installDriver: (DriverOption) -> Unit,
@@ -4615,7 +4777,7 @@ index 80441a9..16ddd36 100644
  ) {
      when (category) {
          "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-@@ -1025,8 +1037,12 @@ private fun ShortcutCategoryV2(
+@@ -1025,8 +1041,12 @@ private fun ShortcutCategoryV2(
                  SettingToggle(uiStr(R.string.ui_fullscreen_stretched), s.fullscreen) {
                      s.fullscreen = it; s.extra("fullscreenStretched", if (it) "1" else null)
                  }
@@ -4629,7 +4791,7 @@ index 80441a9..16ddd36 100644
                  val hudEntries = listOf("Off", "Classic", "Modern")
                  SettingChoice(uiStr(R.string.ui_winlator_hud), hudEntries.getOrElse(s.winlatorHudMode) { "Off" }, hudEntries) {
                      s.winlatorHudMode = hudEntries.indexOf(it).coerceAtLeast(0)
-@@ -1035,7 +1051,7 @@ private fun ShortcutCategoryV2(
+@@ -1035,7 +1055,7 @@ private fun ShortcutCategoryV2(
                  SettingsDivider()
                  SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
              }
@@ -4638,7 +4800,7 @@ index 80441a9..16ddd36 100644
                  val locale = localeDisplayValue(s.lcAll)
                  SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
                      s.lcAll = normalizeLocaleValue(it)
-@@ -1047,6 +1063,78 @@ private fun ShortcutCategoryV2(
+@@ -1047,6 +1067,78 @@ private fun ShortcutCategoryV2(
                      s.midiSoundFont = if (it == "Disabled") "" else it; s.extra("midiSoundFont", s.midiSoundFont.ifBlank { null })
                  }
              }
@@ -4717,7 +4879,7 @@ index 80441a9..16ddd36 100644
              ShortcutGameSavesCard(s, context)
          }
  
-@@ -1176,33 +1264,6 @@ private fun ShortcutCategoryV2(
+@@ -1176,33 +1268,6 @@ private fun ShortcutCategoryV2(
                      },
                  )
              }
@@ -4751,7 +4913,7 @@ index 80441a9..16ddd36 100644
              SettingsCard {
                  SettingChoice(uiStr(R.string.graphics_driver), graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver, graphicsEntries) {
                      s.selectGraphicsDriver(StringUtils.parseIdentifier(it))
-@@ -1381,7 +1442,7 @@ private fun ShortcutCategoryV2(
+@@ -1381,7 +1446,7 @@ private fun ShortcutCategoryV2(
          }
  
          else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -4760,7 +4922,7 @@ index 80441a9..16ddd36 100644
                  val startupEntries = listOf(
                      "Normal (Load all services)",
                      "Essential (Load only essential services)",
-@@ -1392,14 +1453,16 @@ private fun ShortcutCategoryV2(
+@@ -1392,14 +1457,16 @@ private fun ShortcutCategoryV2(
                  }
              }
              SettingsCard {
@@ -4781,6 +4943,163 @@ index 80441a9..16ddd36 100644
              SettingsCard {
                  SettingChoice(uiStr(R.string.vkbasalt_sharpness_effects), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
                      s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
+@@ -1573,3 +1640,156 @@ private fun renameShortcutV2(shortcut: Shortcut, requested: String) {
+         if (!newLink.exists()) oldLink.renameTo(newLink)
+     }
+ }
++
++// ---------------------------------------------------------------------------------------------
++// YCF: compact popup opened by a long-press on a library card. Every row shows its current value;
++// one tap opens a small list, picking an item saves it into the shortcut immediately.
++// ---------------------------------------------------------------------------------------------
++@Composable
++internal fun ShortcutQuickMenu(
++    shortcut: Shortcut,
++    onSettings: () -> Unit,
++    onRemove: () -> Unit,
++    onDismiss: () -> Unit
++) {
++    val context = androidx.compose.ui.platform.LocalContext.current
++    val s = remember(shortcut.file.path) {
++        OpenGLDriverDefaults.initialize(context, shortcut.container)
++        OpenGLDriverDefaults.migrateAutomaticMesaOverride(shortcut)
++        ShortcutEditorStateV2(shortcut)
++    }
++    var confirmRemove by remember { mutableStateOf(false) }
++    val screenEntries = remember {
++        context.resources.getStringArray(R.array.screen_size_entries).filterNot { it.equals("Custom", true) }
++    }
++    val fexPresets = remember { FEXCorePresetManager.getPresets(context).associate { it.id to it.name } }
++    val profiles = remember {
++        linkedMapOf("0" to "None").apply {
++            InputControlsManager(context).getProfiles(true).forEach { put(it.id.toString(), it.name) }
++        }
++    }
++    val catalog by produceState<SettingsCatalog?>(null, s.arm64) {
++        value = loadSettingsCatalog(
++            context, s.arm64, s.dxvkVersion, s.vkd3dVersion,
++            s.fexVersion, s.boxVersion, s.driverVersion, false
++        )
++    }
++
++    // Only drivers that are already installed (remote entries need the installer flow in Settings).
++    val turnipOptions = catalog?.drivers?.filter { it.remoteUrl == null }?.map { it.id to it.label }.orEmpty()
++    val dxvkOptions = catalog?.dxvk?.installed?.map { it to it }.orEmpty()
++    val screenOptions = screenEntries.map { normalizeResolution(it) to it }
++
++    if (confirmRemove) {
++        AlertDialog(
++            onDismissRequest = { confirmRemove = false; onDismiss() },
++            title = { Text(shortcut.name, maxLines = 1) },
++            text = { Text("Remove this shortcut from the library?") },
++            confirmButton = { TextButton(onClick = { confirmRemove = false; onRemove() }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
++            dismissButton = { TextButton(onClick = { confirmRemove = false; onDismiss() }) { Text("Cancel") } }
++        )
++        return
++    }
++
++    androidx.compose.ui.window.Popup(
++        alignment = Alignment.Center,
++        onDismissRequest = onDismiss,
++        properties = androidx.compose.ui.window.PopupProperties(focusable = true)
++    ) {
++        Surface(
++            shape = RoundedCornerShape(20.dp),
++            color = MaterialTheme.colorScheme.surface,
++            tonalElevation = 6.dp,
++            shadowElevation = 14.dp,
++            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
++        ) {
++            Column(
++                Modifier
++                    .width(272.dp)
++                    .heightIn(max = 420.dp)
++                    .verticalScroll(rememberScrollState())
++                    .padding(vertical = 8.dp)
++            ) {
++                QuickMenuRow("Settings", null) { onSettings() }
++                QuickMenuRow(
++                    "Resolution", s.screen,
++                    screenOptions
++                ) { v ->
++                    s.screen = v
++                    s.extra("screenSize", v)
++                }
++                QuickMenuRow(
++                    "Turnip",
++                    turnipOptions.firstOrNull { it.first.equals(s.driverVersion, true) }?.second ?: s.driverVersion,
++                    turnipOptions
++                ) { v ->
++                    s.driverVersion = v
++                    s.graphics("version", v)
++                }
++                QuickMenuRow("DXVK", s.dxvkVersion, dxvkOptions) { v -> s.selectDxvkVersion(v) }
++                QuickMenuRow(
++                    "FEX preset",
++                    fexPresets[s.fexPreset] ?: s.fexPreset,
++                    fexPresets.map { it.key to it.value }
++                ) { v ->
++                    s.fexPreset = v
++                    s.extra("fexcorePreset", v)
++                }
++                QuickMenuRow(
++                    "Controls",
++                    profiles[s.controlsProfile] ?: "None",
++                    profiles.map { it.key to it.value }
++                ) { v ->
++                    s.controlsProfile = v
++                    s.extra("controlsProfile", v.takeUnless { id -> id == "0" })
++                }
++                QuickMenuRow("Remove", null, destructive = true) { confirmRemove = true }
++            }
++        }
++    }
++}
++
++@Composable
++private fun QuickMenuRow(
++    label: String,
++    value: String?,
++    options: List<Pair<String, String>> = emptyList(),
++    destructive: Boolean = false,
++    onPick: (String) -> Unit
++) {
++    var expanded by remember { mutableStateOf(false) }
++    val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
++    Box {
++        Row(
++            Modifier
++                .fillMaxWidth()
++                .heightIn(min = 52.dp)
++                .clickable {
++                    // Rows without a value (Settings / Remove) act immediately.
++                    if (value == null) onPick("") else if (options.isNotEmpty()) expanded = true
++                }
++                .padding(horizontal = 18.dp, vertical = 8.dp),
++            verticalAlignment = Alignment.CenterVertically
++        ) {
++            Text(label, color = tint, modifier = Modifier.weight(1f), maxLines = 1,
++                style = MaterialTheme.typography.bodyLarge)
++            if (value != null) {
++                Text(
++                    value, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
++                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
++                    modifier = Modifier.widthIn(max = 130.dp),
++                    style = MaterialTheme.typography.bodyMedium
++                )
++            }
++        }
++        DropdownMenu(expanded, { expanded = false }) {
++            options.forEach { (id, text) ->
++                DropdownMenuItem(
++                    text = { Text(text, maxLines = 1) },
++                    modifier = Modifier.heightIn(min = 48.dp),
++                    onClick = { expanded = false; onPick(id) }
++                )
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
 index 17c4cca..c372ed5 100644
 --- a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
@@ -5374,3 +5693,116 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/PresetEditorCompose
 +    "FEX_DYNAMICL1CACHE" -> "Faster code lookups" to "Uses a little more memory"
 +    else -> null
 +}
+diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+index e07767d..8381f96 100644
+--- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
++++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+@@ -4,6 +4,7 @@ import android.app.ActivityManager;
+ import android.content.Context;
+ import android.graphics.Bitmap;
+ import android.os.Build;
++import android.text.TextUtils;
+ import android.view.LayoutInflater;
+ import android.view.View;
+ import android.view.ViewGroup;
+@@ -24,6 +25,8 @@ import com.winlator.cmod.xserver.Window;
+ import com.winlator.cmod.xserver.XLock;
+ import com.winlator.cmod.xserver.XServer;
+ 
++import java.io.BufferedReader;
++import java.io.FileReader;
+ import java.util.Locale;
+ import java.util.Timer;
+ import java.util.TimerTask;
+@@ -42,6 +45,12 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+ 
+         styleMetricCard(R.id.TVCPUInfoCompact, 18f);
+         styleMetricCard(R.id.TVMemoryInfo, 11f);
++        // YCF: the memory card shows RAM and ZRAM on two lines.
++        TextView memoryValue = rootView.findViewById(R.id.TVMemoryInfo);
++        if (memoryValue != null) {
++            memoryValue.setSingleLine(false);
++            memoryValue.setMaxLines(2);
++        }
+         adjustMetricCardWidths();
+ 
+         TextView empty = rootView.findViewById(R.id.TVEmptyText);
+@@ -107,8 +116,8 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+         LinearLayout.LayoutParams memoryParams = (LinearLayout.LayoutParams) memoryCard.getLayoutParams();
+         cpuParams.width = 0;
+         memoryParams.width = 0;
+-        cpuParams.weight = 0.82f;
+-        memoryParams.weight = 1.18f;
++        cpuParams.weight = 0.6f;
++        memoryParams.weight = 1.4f;
+         cpuCard.setLayoutParams(cpuParams);
+         memoryCard.setLayoutParams(memoryParams);
+     }
+@@ -165,8 +174,12 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+                         ? container.getChildAt(index)
+                         : inflater.inflate(R.layout.process_info_list_item, container, false);
+ 
+-                ((TextView) itemView.findViewById(R.id.TVName)).setText(
+-                        processInfo.name + (processInfo.wow64Process ? " *32" : ""));
++                TextView nameView = itemView.findViewById(R.id.TVName);
++                // YCF: let long process names wrap onto two lines instead of "..." right away.
++                nameView.setSingleLine(false);
++                nameView.setMaxLines(2);
++                nameView.setEllipsize(TextUtils.TruncateAt.END);
++                nameView.setText(processInfo.name + (processInfo.wow64Process ? " *32" : ""));
+                 ((TextView) itemView.findViewById(R.id.TVPID)).setText("PID: " + processInfo.pid);
+                 ((TextView) itemView.findViewById(R.id.TVMemoryUsage)).setText(
+                         processInfo.getFormattedMemoryUsage());
+@@ -275,6 +288,51 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+         long usedMem = memoryInfo.totalMem - memoryInfo.availMem;
+ 
+         TextView info = rootView.findViewById(R.id.TVMemoryInfo);
+-        if (info != null) info.setText(formatMemoryPair(usedMem, memoryInfo.totalMem));
++        if (info == null) return;
++        String text = "RAM  " + formatMemoryPair(usedMem, memoryInfo.totalMem);
++        long[] zram = readZram();
++        if (zram != null) text += "\nZRAM  " + formatMemoryPair(zram[0], zram[1]);
++        info.setText(text);
++    }
++
++    /** Returns {usedBytes, totalBytes} of zram swap, or null when no zram/swap is active. */
++    private long[] readZram() {
++        long used = 0, total = 0;
++        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/swaps"))) {
++            String line;
++            while ((line = reader.readLine()) != null) {
++                if (!line.contains("zram")) continue;
++                String[] parts = line.trim().split("\\s+");
++                // Filename Type Size Used Priority (sizes are in KiB)
++                if (parts.length >= 4) {
++                    total += Long.parseLong(parts[2]) * 1024L;
++                    used += Long.parseLong(parts[3]) * 1024L;
++                }
++            }
++        } catch (Exception ignored) {
++            total = 0;
++            used = 0;
++        }
++        if (total > 0) return new long[]{used, total};
++
++        // Fallback: /proc/swaps can be unreadable on some ROMs, /proc/meminfo normally is.
++        long swapTotal = -1, swapFree = -1;
++        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/meminfo"))) {
++            String line;
++            while ((line = reader.readLine()) != null) {
++                if (line.startsWith("SwapTotal:")) swapTotal = parseKb(line);
++                else if (line.startsWith("SwapFree:")) swapFree = parseKb(line);
++                if (swapTotal >= 0 && swapFree >= 0) break;
++            }
++        } catch (Exception ignored) {
++            return null;
++        }
++        if (swapTotal <= 0 || swapFree < 0) return null;
++        return new long[]{(swapTotal - swapFree) * 1024L, swapTotal * 1024L};
++    }
++
++    private static long parseKb(String line) {
++        String[] parts = line.trim().split("\\s+");
++        return parts.length >= 2 ? Long.parseLong(parts[1]) : -1;
+     }
+ }
