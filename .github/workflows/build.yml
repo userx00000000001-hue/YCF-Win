@@ -20,9 +20,19 @@ jobs:
             --branch v5.0-neuralscale-r1 \
             https://github.com/michaelisomer-cyber/Winlator-NeuralScale.git src
 
-      - name: Apply ycf.patch
+      - name: Apply patches (in order)
         working-directory: src
-        run: git apply --whitespace=nowarn ../ycf.patch
+        run: |
+          for p in ../ycf.patch ../ycf2.patch ../ycf3.patch; do
+            echo "== applying $p"
+            git apply --whitespace=nowarn "$p"
+          done
+          # fail early with a clear message if ycf.patch in the repo is an old copy
+          test -f app/src/main/res/mipmap/ycf_launcher.xml \
+            || { echo "ERROR: ycf.patch in the repo is outdated (launcher icon files missing)"; exit 1; }
+          if grep -q 'preBuild.dependsOn(downloadProton)' app/build.gradle; then
+            echo "ERROR: ycf.patch in the repo is outdated (downloadProton still in build.gradle)"; exit 1
+          fi
 
       - name: Rebrand (app name "ycf Win" + launcher icon)
         working-directory: src
