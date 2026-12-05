@@ -27,15 +27,17 @@ jobs:
             grep -rIl --include='*.kt' --include='*.java' -e 'Processes:' -e 'TaskManager' -e 'LLSubFPS' -e 'RuntimeStatusCard' app/src/main || true
           } | sort -u > ../out/list.txt
           cat ../out/list.txt
+          # one single file: every source file one after the other, each with a header line
           while read -r f; do
-            [ -f "$f" ] && cp "$f" "../out/$(echo "$f" | sed 's#/#__#g').txt"
-          done < ../out/list.txt
+            [ -f "$f" ] && { echo; echo "===== FILE: $f ====="; cat "$f"; }
+          done < ../out/list.txt > ../all-files.txt
+          ls -la ../all-files.txt
 
       - name: Publish as a release (no Artifacts quota)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "files-${{ github.run_number }}" out/* \
+          gh release create "files-${{ github.run_number }}" all-files.txt \
             --repo "${{ github.repository }}" \
             --title "Source files #${{ github.run_number }}" \
             --notes "Extracted files"
