@@ -1,0 +1,274 @@
+diff --git a/app/src/main/java/com/winlator/cmod/ui/FpsLimiterControl.java b/app/src/main/java/com/winlator/cmod/ui/FpsLimiterControl.java
+index 57b297a..1c1cc70 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/FpsLimiterControl.java
++++ b/app/src/main/java/com/winlator/cmod/ui/FpsLimiterControl.java
+@@ -226,6 +226,9 @@ public class FpsLimiterControl extends LinearLayout {
+             limit = oldIndex >= 0 && oldIndex < oldValues.length ? oldValues[oldIndex] : 0;
+         }
+ 
++        // YCF: nothing saved yet -> the limit starts at 60 FPS (the user raises or lowers it afterwards).
++        if (savedLimit.isEmpty() && oldPreset.isEmpty() && oldEnabled.isEmpty()) limit = 60;
++
+         if ("0".equals(oldEnabled)) limit = 0;
+ 
+         if (limit >= SLIDER_MAX_FPS || (limit > 0 && limit % STEP_FPS != 0)) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+index b3fb3c0..7c82040 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+@@ -188,7 +188,7 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+             }
+             Spacer(Modifier.width(4.dp))
+             Surface(
+-                onClick = { driveSheetOpen = true },
++                onClick = { driveSheetOpen = !driveSheetOpen },
+                 modifier = Modifier.fillMaxWidth(),
+                 shape = WinZShapes.Medium,
+                 color = MaterialTheme.colorScheme.surface,
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
+index ba9a61a..3040356 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
+@@ -80,8 +80,8 @@ public class FileManagerController {
+         this.modelSink = modelSink;
+         containerManager = new ContainerManager(activity);
+ 
+-        File startDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+-        if (!startDir.exists()) startDir = Environment.getExternalStorageDirectory();
++        // YCF: the file manager opens on the phone storage (drive F:) instead of Downloads.
++        File startDir = Environment.getExternalStorageDirectory();
+         currentDriveRoot = inferDriveRoot(startDir);
+         currentDir = startDir;
+     }
+@@ -213,7 +213,7 @@ public class FileManagerController {
+             driveTitle = "Drive C:";
+             driveIcon = FileManagerIcon.WINE;
+         } else if (normalized.equals(primary) || normalized.startsWith(primary + File.separator)) {
+-            driveTitle = "Drive D:";
++            driveTitle = "Drive F:";
+             driveIcon = FileManagerIcon.INTERNAL_STORAGE;
+         } else if (normalized.startsWith("/storage/") && !normalized.startsWith("/storage/emulated")) {
+             driveTitle = "External Storage";
+@@ -315,7 +315,7 @@ public class FileManagerController {
+         List<DriveOptionUiModel> options = new ArrayList<>();
+ 
+         File dRoot = Environment.getExternalStorageDirectory();
+-        options.add(new DriveOptionUiModel(DRIVE_ID_D, "Drive D:", "Downloads", samePath(currentDriveRoot, dRoot)));
++        options.add(new DriveOptionUiModel(DRIVE_ID_D, "Drive F:", "Phone storage", samePath(currentDriveRoot, dRoot)));
+ 
+         boolean inDriveC = currentDir != null && normalizeFilePath(currentDir.getAbsolutePath()).contains("/.wine/drive_c");
+         options.add(new DriveOptionUiModel(DRIVE_ID_C, "Drive C:", "Wine System", inDriveC));
+@@ -342,8 +342,7 @@ public class FileManagerController {
+     private void handleDriveOptionSelected(String id) {
+         if (DRIVE_ID_D.equals(id)) {
+             File dRoot = Environment.getExternalStorageDirectory();
+-            File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+-            openDrive(downloads.exists() ? downloads : dRoot, dRoot);
++            openDrive(dRoot, dRoot); // YCF: drive F: = the phone storage itself
+         } else if (DRIVE_ID_C.equals(id)) {
+             handleDriveCSelection();
+         } else if (DRIVE_ID_Z.equals(id)) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
+index 7b6b492..3b59adc 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
+@@ -73,7 +73,7 @@ import java.io.FileOutputStream
+ import kotlin.coroutines.resume
+ import kotlin.coroutines.suspendCoroutine
+ 
+-internal data class VersionCatalog(val all: List<String>, val installed: Set<String>)
++internal data class VersionCatalog(val all: List<String>, val installed: Set<String>, val bundled: Set<String> = emptySet())
+ 
+ /** Presentation order only; preserve component IDs, availability and the VKD3D off option. */
+ internal fun orderSettingsVersions(
+@@ -98,7 +98,9 @@ internal data class DriverOption(
+     val id: String,
+     val label: String,
+     val installed: Boolean,
+-    val remoteUrl: String? = null
++    val remoteUrl: String? = null,
++    // YCF: true for built-in drivers, false for custom ones the user added.
++    val official: Boolean = false
+ )
+ internal data class WineRuntimeOption(
+     val id: String,
+@@ -261,7 +263,7 @@ internal suspend fun loadSettingsCatalog(
+         bundled.filter { it.isNotBlank() && allowed(it) }.forEach(installed::add)
+         runCatching { manager.getInstalledProfiles(type) }.getOrNull().orEmpty()
+             .map { it.verName }.filter(allowed).forEach(installed::add)
+-        return VersionCatalog(orderSettingsVersions(type, all, installed), installed)
++        return VersionCatalog(orderSettingsVersions(type, all, installed), installed, bundled.filter { it.isNotBlank() }.toSet())
+     }
+ 
+     val adreno = AdrenotoolsManager(context)
+@@ -270,7 +272,7 @@ internal suspend fun loadSettingsCatalog(
+ 
+     context.resources.getStringArray(R.array.wrapper_graphics_driver_version_entries).forEach { version ->
+         if (version.equals("System", ignoreCase = true) || GPUInformation.isDriverSupported(version, context)) {
+-            driverOptions[version.lowercase()] = DriverOption(version, version, true)
++            driverOptions[version.lowercase()] = DriverOption(version, version, true, official = true)
+         }
+     }
+     runCatching { adreno.enumerateRendererDrivers() }.getOrNull().orEmpty().forEach { id ->
+@@ -602,27 +604,31 @@ internal fun SettingWineRuntimeChoice(
+             modifier = Modifier.widthIn(min = 260.dp, max = 460.dp).heightIn(max = 500.dp)
+         ) {
+             // YCF: horizontal filter, so official runtimes and custom components are easy to tell apart.
+-            FilterChipsRow(
+-                listOf("All", "Official", "Custom", "Installed", "Not installed"),
+-                filter
+-            ) { filter = it }
+-            options.filter { option ->
+-                when (filter) {
+-                    "Official" -> option.official
+-                    "Custom" -> !option.official
+-                    "Installed" -> option.installed
+-                    "Not installed" -> !option.installed
+-                    else -> true
+-                }
+-            }.forEach { option ->
++            // The "Custom" tag is replaced by the name of the download source the component came from.
++            val ctx = androidx.compose.ui.platform.LocalContext.current
++            val srcIndex = remember(ctx) { YcfSources.index(ctx) }
++            fun tagOf(option: WineRuntimeOption) = YcfSources.labelOf(srcIndex, option.official, option.label, option.version, option.id)
++            FilterChipsRow(YcfSources.chips(ctx, options.filter { it.installed }.map { tagOf(it) }), filter) { filter = it }
++            // Only what is already installed is listed: components are downloaded from the Components screen.
++            val visible = options.filter { option ->
++                option.installed && (filter == "All" || tagOf(option) == filter)
++            }
++            if (visible.isEmpty()) {
++                Text(
++                    "Nothing installed here. Download components from the Components screen.",
++                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
++                    style = MaterialTheme.typography.bodySmall,
++                    color = MaterialTheme.colorScheme.onSurfaceVariant
++                )
++            }
++            visible.forEach { option ->
+                 val busy = "wine:${option.id}" in installing
+                 DropdownMenuItem(
+                     text = {
+                         Column {
+                             Text(option.label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (option.installed) 1f else .52f))
+                             Text(
+-                                (if (option.official) "Official" else "Custom") + " \u2022 " +
+-                                    (if (option.installed) option.type else if (busy) uiStr(R.string.ui_1_s_downloading, option.type) else uiStr(R.string.ui_1_s_download, option.type)),
++                                tagOf(option) + " \u2022 " + option.type,
+                                 style = MaterialTheme.typography.labelSmall,
+                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                             )
+@@ -677,12 +683,14 @@ internal fun SettingInstallChoice(
+             modifier = Modifier.widthIn(min = 240.dp, max = 440.dp).heightIn(max = 480.dp)
+         ) {
+             // YCF: horizontal filter between what is already installed and what still has to be downloaded.
+-            FilterChipsRow(listOf("All", "Installed", "Not installed"), filter) { filter = it }
++            // The "Custom" tag is replaced by the name of the download source the component came from.
++            val ctx = androidx.compose.ui.platform.LocalContext.current
++            val srcIndex = remember(ctx) { YcfSources.index(ctx) }
++            fun tagOf(value: String) = YcfSources.labelOf(srcIndex, catalog.bundled.any { it.equals(value, ignoreCase = true) }, value)
++            fun listed(value: String) = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
++            FilterChipsRow(YcfSources.chips(ctx, catalog.all.filter { listed(it) }.map { tagOf(it) }), filter) { filter = it }
++            // Only installed components are listed; downloads happen from the Components screen.
+             catalog.all.filter { value ->
+                 val isAvailable = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
+-                when (filter) {
+-                    "Installed" -> isAvailable
+-                    "Not installed" -> !isAvailable
+-                    else -> true
+-                }
++                isAvailable && (filter == "All" || tagOf(value) == filter)
+             }.forEach { value ->
+@@ -693,7 +701,7 @@ internal fun SettingInstallChoice(
+                         Column {
+                             Text(value, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (available) 1f else .52f))
+                             Text(
+-                                if (available) "Installed" else if (busy) uiStr(R.string.ui_downloading) else uiStr(R.string.ui_download_2),
++                                tagOf(value),
+                                 style = MaterialTheme.typography.labelSmall,
+                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                             )
+@@ -727,6 +735,7 @@ internal fun SettingDriverChoice(
+     onSelected: (String) -> Unit
+ ) {
+     var expanded by remember { mutableStateOf(false) }
++    var filter by remember { mutableStateOf("All") }
+     val selectedOption = options.firstOrNull { it.id.equals(selected, ignoreCase = true) }
+     Box(Modifier.fillMaxWidth()) {
+         Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+@@ -752,13 +761,21 @@ internal fun SettingDriverChoice(
+             onDismissRequest = { expanded = false },
+             modifier = Modifier.widthIn(min = 260.dp, max = 460.dp).heightIn(max = 500.dp)
+         ) {
+-            options.forEach { option ->
++            // The "Custom" tag is replaced by the name of the download source the driver came from.
++            val ctx = androidx.compose.ui.platform.LocalContext.current
++            val srcIndex = remember(ctx) { YcfSources.index(ctx) }
++            fun tagOf(option: DriverOption) = YcfSources.labelOf(srcIndex, option.official, option.label, option.id)
++            FilterChipsRow(YcfSources.chips(ctx, options.filter { it.installed }.map { tagOf(it) }), filter) { filter = it }
++            // Only installed drivers are listed; downloads happen from the Components screen.
++            options.filter { option ->
++                option.installed && (filter == "All" || tagOf(option) == filter)
++            }.forEach { option ->
+                 val busy = "driver:${option.remoteUrl ?: option.id}" in installing
+                 DropdownMenuItem(
+                     text = {
+                         Column {
+                             Text(option.label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (option.installed) 1f else .52f))
+-                            if (!option.installed) Text(if (busy) uiStr(R.string.ui_downloading) else uiStr(R.string.ui_download_2), style = MaterialTheme.typography.labelSmall)
++                            Text(tagOf(option), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                         }
+                     },
+                     trailingIcon = {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt b/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt
+@@ -0,0 +1,47 @@
++package com.winlator.cmod.ui.settings
++
++import android.content.Context
++import com.winlator.cmod.contents.ExternalSources
++import org.json.JSONArray
++
++/**
++ * YCF: maps components to the download source (the name given in Components > Sources) they came from,
++ * so the runtime menus show that name instead of the generic "Custom".
++ */
++internal object YcfSources {
++    /** verName (lower case) -> source name, built from the cached source lists. */
++    fun index(context: Context): Map<String, String> {
++        val map = HashMap<String, String>()
++        for (entry in ExternalSources.cached(context)) {
++            try {
++                val array = JSONArray(entry[1])
++                for (i in 0 until array.length()) {
++                    val name = array.optJSONObject(i)?.optString("verName", "").orEmpty()
++                    if (name.isNotEmpty() && !map.containsKey(name.lowercase())) map[name.lowercase()] = entry[0]
++                }
++            } catch (_: Exception) {
++            }
++        }
++        return map
++    }
++
++    /** "Official" for built-in items, the source name when known, otherwise "Custom" (e.g. a local package). */
++    fun labelOf(index: Map<String, String>, official: Boolean, vararg ids: String?): String {
++        if (official) return "Official"
++        for (id in ids) {
++            val source = id?.let { index[it.lowercase()] }
++            if (source != null) return source
++        }
++        return "Custom"
++    }
++
++    /** Filter chips: All, Official, one per source, and "Custom" only if some listed item has no known source. */
++    fun chips(context: Context, labels: List<String>): List<String> {
++        val chips = ArrayList<String>()
++        chips.add("All")
++        chips.add("Official")
++        for (source in ExternalSources.list(context)) if (source.name !in chips) chips.add(source.name)
++        if (labels.contains("Custom") && "Custom" !in chips) chips.add("Custom")
++        return chips
++    }
++}
