@@ -145,6 +145,44 @@ index ebe8c8e..cdaa8c5 100644
 +        return ok
 +    }
  }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+index 18d4c0a..b25e8cc 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+@@ -1,5 +1,6 @@
+ package com.winlator.cmod.ui.filemanager
+ 
++import kotlinx.coroutines.launch
+ import com.winlator.cmod.ui.uiStr
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+@@ -472,6 +473,17 @@ private fun DriveSelectorSheet(
+     onDismiss: () -> Unit
+ ) {
+     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
++    val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
++    // YCF: removing a ModalBottomSheet from composition while it is still shown leaves its window
++    // behind, invisible, swallowing every touch (the File Manager and the whole app looked frozen
++    // after switching drives). Always animate it closed first, and only then apply the choice.
++    val select: (String) -> Unit = { id ->
++        if (id == DRIVE_OPTION_SCAN_ID) onSelect(id)
++        else sheetScope.launch {
++            try { sheetState.hide() } catch (_: Throwable) { }
++            onSelect(id)
++        }
++    }
+     ModalBottomSheet(
+         onDismissRequest = onDismiss,
+         sheetState = sheetState,
+@@ -490,7 +502,7 @@ private fun DriveSelectorSheet(
+             options.forEach { option ->
+                 val isScan = option.id == DRIVE_OPTION_SCAN_ID
+                 Surface(
+-                    onClick = { onSelect(option.id) },
++                    onClick = { select(option.id) },
+                     modifier = Modifier.fillMaxWidth(),
+                     shape = WinZShapes.Medium,
+                     color = if (option.selected) accent.copy(alpha = 0.16f) else Color.Transparent
 diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
 index 927e86f..ba9a61a 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
@@ -287,6 +325,25 @@ index 927e86f..ba9a61a 100644
          return new File(cacheDir, key + ".png");
      }
  
+diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java b/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
+index e8b817d..89d88e0 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
++++ b/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
+@@ -411,11 +411,11 @@ public class IngameSidebarThemeLayout extends FrameLayout {
+ 
+         TextView memory = findViewById(R.id.TVMemoryInfo);
+         if (memory != null) {
+-            memory.setSingleLine(true);
++            // YCF: RAM / ZRAM use two lines at a fixed, readable size (autosize shrank them to ~10sp).
+             memory.setEllipsize(null);
+             memory.setTextColor(primary);
+-            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+-                    memory, 10, 18, 1, TypedValue.COMPLEX_UNIT_SP);
++            TextViewCompat.setAutoSizeTextTypeNone(memory);
++            memory.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+         }
+     }
+ 
 diff --git a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java b/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
 index 10fca67..4ab5829 100644
 --- a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
@@ -326,7 +383,7 @@ index 10fca67..4ab5829 100644
              int mw = watts > 0f ? Math.round(watts * 1000f) : -1;
              boolean chargingChanged = charging != snapCharging;
 diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
-index 986d4a6..16710c1 100644
+index 986d4a6..07601bc 100644
 --- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 +++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 @@ -63,7 +63,7 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
@@ -334,21 +391,22 @@ index 986d4a6..16710c1 100644
  
          styleMetricCard(R.id.TVCPUInfoCompact, 18f);
 -        styleMetricCard(R.id.TVMemoryInfo, 13f);
-+        styleMetricCard(R.id.TVMemoryInfo, 18f);
++        styleMetricCard(R.id.TVMemoryInfo, 20f);
          // YCF: the memory card shows RAM and ZRAM on two lines.
          TextView memoryValue = rootView.findViewById(R.id.TVMemoryInfo);
          if (memoryValue != null) {
-@@ -71,7 +71,8 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+@@ -71,7 +71,9 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
              memoryValue.setMaxLines(2);
              // YCF: same family as the CPU value (medium weight instead of heavy bold), airy lines.
              memoryValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
 -            memoryValue.setLineSpacing(dp(3), 1f);
 +            memoryValue.setLineSpacing(dp(4), 1f);
-+            memoryValue.setTextSize(18f);
++            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeNone(memoryValue);
++            memoryValue.setTextSize(20f);
          }
          adjustMetricCardWidths();
  
-@@ -400,7 +401,7 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+@@ -400,7 +402,7 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
          int start = out.length();
          out.append(label).append("  ");
          out.setSpan(new ForegroundColorSpan(sidebarSecondary()), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
