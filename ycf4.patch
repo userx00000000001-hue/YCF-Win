@@ -326,7 +326,7 @@ index 927e86f..ba9a61a 100644
      }
  
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java b/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
-index e8b817d..89d88e0 100644
+index e8b817d..02e9d60 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
 @@ -411,11 +411,11 @@ public class IngameSidebarThemeLayout extends FrameLayout {
@@ -339,7 +339,7 @@ index e8b817d..89d88e0 100644
              memory.setTextColor(primary);
 -            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
 -                    memory, 10, 18, 1, TypedValue.COMPLEX_UNIT_SP);
-+            TextViewCompat.setAutoSizeTextTypeNone(memory);
++            TextViewCompat.setAutoSizeTextTypeWithDefaults(memory, TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
 +            memory.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
          }
      }
@@ -383,7 +383,7 @@ index 10fca67..4ab5829 100644
              int mw = watts > 0f ? Math.round(watts * 1000f) : -1;
              boolean chargingChanged = charging != snapCharging;
 diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
-index 986d4a6..07601bc 100644
+index 986d4a6..0e3d5ed 100644
 --- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 +++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 @@ -63,7 +63,7 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
@@ -401,7 +401,7 @@ index 986d4a6..07601bc 100644
              memoryValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
 -            memoryValue.setLineSpacing(dp(3), 1f);
 +            memoryValue.setLineSpacing(dp(4), 1f);
-+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeNone(memoryValue);
++            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeWithDefaults(memoryValue, androidx.core.widget.TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE);
 +            memoryValue.setTextSize(20f);
          }
          adjustMetricCardWidths();
