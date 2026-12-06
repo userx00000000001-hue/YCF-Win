@@ -1,47 +1,3 @@
-diff --git a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
-index 03a92be..198e698 100644
---- a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
-+++ b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
-@@ -3752,6 +3752,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
-             if (envVars.has("EXTRA_EXEC_ARGS")) {
-                 args += " " + envVars.get("EXTRA_EXEC_ARGS");
-                 envVars.remove("EXTRA_EXEC_ARGS");
-+            } else if (installExplorerPlusPlus()) {
-+                // YCF: Explorer++ replaces the Wine file manager (wfm.exe), which froze when switching drives.
-+                args += "/dir " + StringUtils.escapeDOSPath("C:\\Explorer++") + " \"Explorer++.exe\"";
-             } else {
-                 args += "\"wfm.exe\"";
-             }
-@@ -3762,6 +3765,29 @@ public class XServerDisplayActivity extends AppCompatActivity {
-         return command;
-     }
- 
-+    /** YCF: copies the bundled Explorer++ to C:\\Explorer++ of the container. False -> fall back to wfm.exe. */
-+    private boolean installExplorerPlusPlus() {
-+        try {
-+            if (container == null) return false;
-+            File dir = new File(container.getRootDir(), ".wine/drive_c/Explorer++");
-+            File exe = new File(dir, "Explorer++.exe");
-+            if (exe.isFile() && exe.length() > 0) return true;
-+            if (!dir.isDirectory() && !dir.mkdirs()) return false;
-+            File tmp = new File(dir, "Explorer++.exe.tmp");
-+            try (InputStream in = getAssets().open("explorerpp/Explorer++.exe");
-+                 java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
-+                byte[] buf = new byte[65536];
-+                int n;
-+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-+            }
-+            if (!tmp.renameTo(exe)) { tmp.delete(); return false; }
-+            FileUtils.chmod(exe, 0771);
-+            return true;
-+        } catch (Throwable t) {
-+            return false; // asset missing or not writable
-+        }
-+    }
-+
-     private String getExecutable() {
-         String filename = "wfm.exe";
-         if (shortcut != null && shortcut.path != null) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/SidebarCleanupView.java b/app/src/main/java/com/winlator/cmod/ui/SidebarCleanupView.java
 index 7aeb623..c5bb5f3 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/SidebarCleanupView.java
@@ -189,6 +145,148 @@ index ebe8c8e..cdaa8c5 100644
 +        return ok
 +    }
  }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
+index 927e86f..ba9a61a 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
+@@ -170,9 +170,36 @@ public class FileManagerController {
+     // Rebuilds the whole screen state from the current Java-side fields and pushes it into the
+     // already-created Compose view. Every method below that changes directory, drive, clipboard
+     // or external-storage state ends by calling this instead of touching individual Views.
++    // YCF: the model (directory listing, sizes, storage stats) is built on a worker thread. Listing a big
++    // folder such as Downloads on the UI thread froze / crashed the app when switching between drives.
++    private final java.util.concurrent.ExecutorService modelExecutor =
++            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
++                Thread t = new Thread(r, "ycf-file-manager-model");
++                t.setDaemon(true);
++                return t;
++            });
++    private final java.util.concurrent.atomic.AtomicInteger modelGeneration = new java.util.concurrent.atomic.AtomicInteger();
++
+     private void pushState() {
+         if (!active || currentDir == null) return;
+-        modelSink.accept(buildModel());
++        final int generation = modelGeneration.incrementAndGet();
++        try {
++            modelExecutor.execute(() -> {
++                FileManagerModel model;
++                try {
++                    model = buildModel();
++                } catch (Throwable error) {
++                    android.util.Log.e("FileManager", "Could not build the folder model", error);
++                    return;
++                }
++                final FileManagerModel result = model;
++                activity.runOnUiThread(() -> {
++                    // A newer request supersedes this one; stale results are dropped.
++                    if (generation != modelGeneration.get() || !active) return;
++                    modelSink.accept(result);
++                });
++            });
++        } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+     }
+ 
+     private FileManagerModel buildModel() {
+@@ -223,40 +250,62 @@ public class FileManagerController {
+         );
+     }
+ 
++    private static final class EntrySnapshot {
++        final File file;
++        final String name;
++        final boolean isDir;
++        final boolean executable;
++        EntrySnapshot(File file, boolean isDir, boolean executable) {
++            this.file = file;
++            this.name = file.getName();
++            this.isDir = isDir;
++            this.executable = executable;
++        }
++    }
++
+     private List<FileEntryUiModel> buildEntries(File dir) {
+         File[] files = dir.listFiles();
+-        List<File> fileList = new ArrayList<>();
+-        if (files != null) fileList.addAll(Arrays.asList(files));
+-
+-        Collections.sort(fileList, (f1, f2) -> {
+-            if (f1.isDirectory() && !f2.isDirectory()) return -1;
+-            if (!f1.isDirectory() && f2.isDirectory()) return 1;
+-            if (!f1.isDirectory() && !f2.isDirectory()) {
+-                boolean isExe1 = isExecutable(f1);
+-                boolean isExe2 = isExecutable(f2);
+-                if (isExe1 && !isExe2) return -1;
+-                if (!isExe1 && isExe2) return 1;
++        // YCF: every file is inspected exactly once. Sorting with live isDirectory() calls could see a
++        // file change state mid-sort (Downloads has temporary files) and throw "Comparison method
++        // violates its general contract!", and it cost thousands of stat calls on slow storage.
++        List<EntrySnapshot> snapshots = new ArrayList<>();
++        if (files != null) {
++            for (File file : files) {
++                try {
++                    boolean isDir = file.isDirectory();
++                    snapshots.add(new EntrySnapshot(file, isDir, !isDir && isExecutable(file)));
++                } catch (Throwable ignored) { }
+             }
+-            return f1.getName().compareToIgnoreCase(f2.getName());
++        }
++
++        Collections.sort(snapshots, (a, b) -> {
++            if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
++            if (!a.isDir && a.executable != b.executable) return a.executable ? -1 : 1;
++            return a.name.compareToIgnoreCase(b.name);
+         });
+ 
+-        List<FileEntryUiModel> result = new ArrayList<>();
+-        for (File file : fileList) {
+-            boolean isDir = file.isDirectory();
+-            boolean executable = !isDir && isExecutable(file);
++        List<FileEntryUiModel> result = new ArrayList<>(snapshots.size());
++        for (EntrySnapshot entry : snapshots) {
++            File file = entry.file;
+             FileManagerIcon icon;
+             String iconCachePath = null;
+-            if (isDir) {
++            long length = 0L;
++            long modified = 0L;
++            try {
++                length = file.length();
++                modified = file.lastModified();
++            } catch (Throwable ignored) { }
++            if (entry.isDir) {
+                 icon = FileManagerIcon.FOLDER;
+-            } else if (executable) {
++            } else if (entry.executable) {
+                 icon = FileManagerIcon.WINE;
+-                iconCachePath = getFileIconCacheFile(file).getAbsolutePath();
++                iconCachePath = getFileIconCacheFile(file, length, modified).getAbsolutePath();
+             } else {
+                 icon = FileManagerIcon.FILE;
+             }
+             result.add(new FileEntryUiModel(
+-                    file.getAbsolutePath(), file.getName(), isDir, executable,
+-                    file.length(), file.lastModified(), icon, iconCachePath
++                    file.getAbsolutePath(), entry.name, entry.isDir, entry.executable,
++                    length, modified, icon, iconCachePath
+             ));
+         }
+         return result;
+@@ -1014,10 +1063,14 @@ public class FileManagerController {
+     }
+ 
+     private File getFileIconCacheFile(File file) {
++        return getFileIconCacheFile(file, file.length(), file.lastModified());
++    }
++
++    private File getFileIconCacheFile(File file, long length, long modified) {
+         File cacheDir = new File(activity.getCacheDir(), "file-manager-icons");
+         if (!cacheDir.exists()) cacheDir.mkdirs();
+         String source = normalizeFilePath(file.getAbsolutePath());
+-        String key = Integer.toHexString(source.hashCode()) + "-" + file.length() + "-" + file.lastModified();
++        String key = Integer.toHexString(source.hashCode()) + "-" + length + "-" + modified;
+         return new File(cacheDir, key + ".png");
+     }
+ 
 diff --git a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java b/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
 index 10fca67..4ab5829 100644
 --- a/app/src/main/java/com/winlator/cmod/widget/WinlatorHUD.java
@@ -228,7 +326,7 @@ index 10fca67..4ab5829 100644
              int mw = watts > 0f ? Math.round(watts * 1000f) : -1;
              boolean chargingChanged = charging != snapCharging;
 diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
-index 986d4a6..dd3bfd5 100644
+index 986d4a6..16710c1 100644
 --- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 +++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 @@ -63,7 +63,7 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
@@ -236,7 +334,7 @@ index 986d4a6..dd3bfd5 100644
  
          styleMetricCard(R.id.TVCPUInfoCompact, 18f);
 -        styleMetricCard(R.id.TVMemoryInfo, 13f);
-+        styleMetricCard(R.id.TVMemoryInfo, 16f);
++        styleMetricCard(R.id.TVMemoryInfo, 18f);
          // YCF: the memory card shows RAM and ZRAM on two lines.
          TextView memoryValue = rootView.findViewById(R.id.TVMemoryInfo);
          if (memoryValue != null) {
@@ -246,7 +344,7 @@ index 986d4a6..dd3bfd5 100644
              memoryValue.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
 -            memoryValue.setLineSpacing(dp(3), 1f);
 +            memoryValue.setLineSpacing(dp(4), 1f);
-+            memoryValue.setTextSize(16f);
++            memoryValue.setTextSize(18f);
          }
          adjustMetricCardWidths();
  
@@ -255,7 +353,7 @@ index 986d4a6..dd3bfd5 100644
          out.append(label).append("  ");
          out.setSpan(new ForegroundColorSpan(sidebarSecondary()), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 -        out.setSpan(new RelativeSizeSpan(0.85f), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-+        out.setSpan(new RelativeSizeSpan(0.8f), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++        out.setSpan(new RelativeSizeSpan(0.75f), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
          int valueStart = out.length();
          out.append(value);
          out.setSpan(new ForegroundColorSpan(sidebarPrimary()), valueStart, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
