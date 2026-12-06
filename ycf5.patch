@@ -1,0 +1,319 @@
+diff --git a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+index 03a92be..aec96d0 100644
+--- a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
++++ b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+@@ -2188,7 +2188,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
+             spHudStyle.setAdapter(styleAdapter);
+             spHudStyle.setSelection(isModern ? 1 : 0, false);
+         }
+-        if (llHudStyleRow  != null) llHudStyleRow.setVisibility(hudOn ? View.VISIBLE : View.GONE);
++        if (llHudStyleRow  != null) llHudStyleRow.setVisibility(View.GONE); // YCF: style picker hidden
+         if (llModernOptions != null) llModernOptions.setVisibility(hudOn && isModern ? View.VISIBLE : View.GONE);
+ 
+         if (modernHud != null) {
+@@ -2215,7 +2215,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
+                 int style = resolveSelectedStyle(spHudStyle);
+                 if (checked) {
+                     enableHudLazily(style);
+-                    if (llHudStyleRow  != null) llHudStyleRow.setVisibility(View.VISIBLE);
++                    if (llHudStyleRow  != null) llHudStyleRow.setVisibility(View.GONE);
+                     if (llModernOptions != null)
+                         llModernOptions.setVisibility(style == 2 ? View.VISIBLE : View.GONE);
+                     if (style == 2 && modernHud != null) {
+@@ -3935,7 +3935,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
+         String mode = shortcut != null ? shortcut.getExtra("hudMode", base) : base;
+         if (mode.isEmpty()) return container.isShowFPS() ? 2 : 0;
+         int parsed = safeParseInt(mode);
+-        return parsed == 1 || parsed == 2 ? parsed : 0;
++        // YCF: the HUD style is always Modern (the classic style was removed from the UI).
++        return parsed == 1 || parsed == 2 ? 2 : 0;
+     }
+ 
+     public boolean isShowFPS() {
+diff --git a/app/src/main/java/com/winlator/cmod/core/AudioOutputSettings.java b/app/src/main/java/com/winlator/cmod/core/AudioOutputSettings.java
+index a326d6a..341ea56 100644
+--- a/app/src/main/java/com/winlator/cmod/core/AudioOutputSettings.java
++++ b/app/src/main/java/com/winlator/cmod/core/AudioOutputSettings.java
+@@ -15,6 +15,10 @@ public final class AudioOutputSettings {
+     private AudioOutputSettings() {}
+ 
+     public static void apply(EnvVars env, String driver, String api, String buffer, String latency) {
++        // YCF: audio configuration is fixed from the factory (OpenSL ES, 120 ms pulse latency) and is
++        // no longer user-configurable, so older stored values (aaudio / 60 ms) are ignored.
++        api = OPENSL_ES;
++        latency = String.valueOf(MAX_LATENCY_MS);
+         if ("alsa-oboe".equals(driver)) {
+             if (OPENSL_ES.equals(api)) env.put("ALSA_USE_SLES", "1");
+             else if (AAUDIO.equals(api)) env.remove("ALSA_USE_SLES");
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+index 6ec3a9c..ce06fc1 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+@@ -154,8 +154,8 @@ private class ContainerEditorStateV2(
+             editing?.getExtra(key)?.takeIf { it.isNotEmpty() }?.let { put(key, it) }
+         }
+         if (editing == null) {
+-            put(com.winlator.cmod.core.AudioOutputSettings.API, com.winlator.cmod.core.AudioOutputSettings.AAUDIO)
+-            put(com.winlator.cmod.core.AudioOutputSettings.LATENCY, "60")
++            put(com.winlator.cmod.core.AudioOutputSettings.API, com.winlator.cmod.core.AudioOutputSettings.OPENSL_ES)
++            put(com.winlator.cmod.core.AudioOutputSettings.LATENCY, "120")
+         }
+     }
+     var hudMode by mutableIntStateOf(
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+index b25e8cc..b3fb3c0 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+@@ -216,6 +216,17 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+             }
+         }
+ 
++        if (driveSheetOpen) {
++            DriveSelectorSheet(
++                options = model.driveOptions,
++                onSelect = { id ->
++                    if (id != DRIVE_OPTION_SCAN_ID) driveSheetOpen = false
++                    callbacks.onDriveOptionSelected(id)
++                },
++                onDismiss = { driveSheetOpen = false }
++            )
++        }
++
+         // The current path used to be its own card above this one; it now takes the place of
+         // the "Storage" caption over the usage bar.
+         StorageMeter(
+@@ -267,16 +278,6 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+         }
+     }
+ 
+-    if (driveSheetOpen) {
+-        DriveSelectorSheet(
+-            options = model.driveOptions,
+-            onSelect = { id ->
+-                if (id != DRIVE_OPTION_SCAN_ID) driveSheetOpen = false
+-                callbacks.onDriveOptionSelected(id)
+-            },
+-            onDismiss = { driveSheetOpen = false }
+-        )
+-    }
+ }
+ 
+ @Composable
+@@ -472,23 +473,17 @@ private fun DriveSelectorSheet(
+     onSelect: (String) -> Unit,
+     onDismiss: () -> Unit
+ ) {
+-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+-    val sheetScope = androidx.compose.runtime.rememberCoroutineScope()
+-    // YCF: removing a ModalBottomSheet from composition while it is still shown leaves its window
+-    // behind, invisible, swallowing every touch (the File Manager and the whole app looked frozen
+-    // after switching drives). Always animate it closed first, and only then apply the choice.
+-    val select: (String) -> Unit = { id ->
+-        if (id == DRIVE_OPTION_SCAN_ID) onSelect(id)
+-        else sheetScope.launch {
+-            try { sheetState.hide() } catch (_: Throwable) { }
+-            onSelect(id)
+-        }
+-    }
+-    ModalBottomSheet(
+-        onDismissRequest = onDismiss,
+-        sheetState = sheetState,
+-        containerColor = MaterialTheme.colorScheme.surface,
+-        tonalElevation = 0.dp
++    // YCF: this used to be a ModalBottomSheet. Its separate window could stay behind, invisible, and
++    // swallow every touch after switching drives (the File Manager and the whole app looked frozen).
++    // It is now a plain panel inside the screen: there is no window left to leak.
++    val select: (String) -> Unit = { id -> onSelect(id) }
++    Surface(
++        modifier = Modifier
++            .fillMaxWidth()
++            .padding(horizontal = 16.dp, vertical = 4.dp),
++        shape = WinZShapes.Medium,
++        color = MaterialTheme.colorScheme.surface,
++        border = BorderStroke(1.dp, hairlineColor())
+     ) {
+         val accent = controlAccentColor()
+         Column(
+@@ -497,7 +492,7 @@ private fun DriveSelectorSheet(
+                 // Many drives don't fit a landscape phone's height: scroll instead of clipping.
+                 .verticalScroll(rememberScrollState())
+                 .padding(horizontal = 14.dp)
+-                .padding(bottom = 20.dp)
++                .padding(bottom = 8.dp)
+         ) {
+             options.forEach { option ->
+                 val isScan = option.id == DRIVE_OPTION_SCAN_ID
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/AudioOutputOptions.kt b/app/src/main/java/com/winlator/cmod/ui/settings/AudioOutputOptions.kt
+index f1e9226..13dfc90 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/AudioOutputOptions.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/AudioOutputOptions.kt
+@@ -43,7 +43,8 @@ internal fun AudioDriverOptions(
+     onOptionsConfirmed: (Map<String, String>) -> Unit
+ ) {
+     val alsa = driver == "alsa-oboe"
+-    val hasConfiguration = alsa || driver == "pulse-audio-gn"
++    // YCF: the audio configuration (API / latency) is fixed from the factory, so its gear is hidden.
++    val hasConfiguration = false && (alsa || driver == "pulse-audio-gn")
+     val configurationLabel = uiStr(R.string.audio_configuration)
+     var configuring by remember(driver) { mutableStateOf(false) }
+     Row(verticalAlignment = Alignment.CenterVertically) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
+index ab217e8..7b6b492 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
+@@ -6,6 +6,8 @@ import android.content.Context
+ import android.graphics.BitmapFactory
+ import android.net.Uri
+ import androidx.compose.foundation.BorderStroke
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.horizontalScroll
+ import androidx.compose.foundation.Image
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+@@ -103,7 +105,9 @@ internal data class WineRuntimeOption(
+     val label: String,
+     val type: String,
+     val version: String,
+-    val installed: Boolean
++    val installed: Boolean,
++    // YCF: true for the app's own runtimes, false for custom components (WCP / community profiles).
++    val official: Boolean = false
+ )
+ internal data class SettingsCatalog(
+     val dxvk: VersionCatalog,
+@@ -171,7 +175,8 @@ internal suspend fun loadWineRuntimeOptions(context: Context): List<WineRuntimeO
+                 label = packageInfo.title,
+                 type = ContentProfile.ContentType.CONTENT_TYPE_PROTON.toString(),
+                 version = packageInfo.title,
+-                installed = installed
++                installed = installed,
++                official = true
+             )
+         }
+     }
+@@ -183,7 +188,8 @@ internal suspend fun loadWineRuntimeOptions(context: Context): List<WineRuntimeO
+             label = ProtonPackageManager.getPackage(mainId)?.title ?: mainId,
+             type = ContentProfile.ContentType.CONTENT_TYPE_PROTON.toString(),
+             version = WineInfo.MAIN_WINE_VERSION.fullVersion(),
+-            installed = true
++            installed = true,
++            official = true
+         )
+     }
+ 
+@@ -569,6 +575,7 @@ internal fun SettingWineRuntimeChoice(
+     onSelected: (String) -> Unit
+ ) {
+     var expanded by remember { mutableStateOf(false) }
++    var filter by remember { mutableStateOf("All") }
+     val selectedOption = options.firstOrNull { it.id == selectedId }
+     Box(Modifier.fillMaxWidth()) {
+         Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+@@ -594,14 +601,28 @@ internal fun SettingWineRuntimeChoice(
+             onDismissRequest = { expanded = false },
+             modifier = Modifier.widthIn(min = 260.dp, max = 460.dp).heightIn(max = 500.dp)
+         ) {
+-            options.forEach { option ->
++            // YCF: horizontal filter, so official runtimes and custom components are easy to tell apart.
++            FilterChipsRow(
++                listOf("All", "Official", "Custom", "Installed", "Not installed"),
++                filter
++            ) { filter = it }
++            options.filter { option ->
++                when (filter) {
++                    "Official" -> option.official
++                    "Custom" -> !option.official
++                    "Installed" -> option.installed
++                    "Not installed" -> !option.installed
++                    else -> true
++                }
++            }.forEach { option ->
+                 val busy = "wine:${option.id}" in installing
+                 DropdownMenuItem(
+                     text = {
+                         Column {
+                             Text(option.label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (option.installed) 1f else .52f))
+                             Text(
+-                                if (option.installed) option.type else if (busy) uiStr(R.string.ui_1_s_downloading, option.type) else uiStr(R.string.ui_1_s_download, option.type),
++                                (if (option.official) "Official" else "Custom") + " \u2022 " +
++                                    (if (option.installed) option.type else if (busy) uiStr(R.string.ui_1_s_downloading, option.type) else uiStr(R.string.ui_1_s_download, option.type)),
+                                 style = MaterialTheme.typography.labelSmall,
+                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                             )
+@@ -636,6 +657,7 @@ internal fun SettingInstallChoice(
+     onSelected: (String) -> Unit
+ ) {
+     var expanded by remember { mutableStateOf(false) }
++    var filter by remember { mutableStateOf("All") }
+     Box(Modifier.fillMaxWidth()) {
+         Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+             Row(
+@@ -654,14 +676,27 @@ internal fun SettingInstallChoice(
+             onDismissRequest = { expanded = false },
+             modifier = Modifier.widthIn(min = 240.dp, max = 440.dp).heightIn(max = 480.dp)
+         ) {
+-            catalog.all.forEach { value ->
++            // YCF: horizontal filter between what is already installed and what still has to be downloaded.
++            FilterChipsRow(listOf("All", "Installed", "Not installed"), filter) { filter = it }
++            catalog.all.filter { value ->
++                val isAvailable = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
++                when (filter) {
++                    "Installed" -> isAvailable
++                    "Not installed" -> !isAvailable
++                    else -> true
++                }
++            }.forEach { value ->
+                 val available = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
+                 val busy = "$prefix:$value" in installing
+                 DropdownMenuItem(
+                     text = {
+                         Column {
+                             Text(value, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (available) 1f else .52f))
+-                            if (!available) Text(if (busy) uiStr(R.string.ui_downloading) else uiStr(R.string.ui_download_2), style = MaterialTheme.typography.labelSmall)
++                            Text(
++                                if (available) "Installed" else if (busy) uiStr(R.string.ui_downloading) else uiStr(R.string.ui_download_2),
++                                style = MaterialTheme.typography.labelSmall,
++                                color = MaterialTheme.colorScheme.onSurfaceVariant
++                            )
+                         }
+                     },
+                     trailingIcon = {
+@@ -809,3 +844,24 @@ internal fun CpuSelectorRow(
+         }
+     }
+ }
++
++/** YCF: horizontally scrollable filter chips shown at the top of the runtime / component menus. */
++@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
++@Composable
++private fun FilterChipsRow(options: List<String>, selected: String, onSelected: (String) -> Unit) {
++    Row(
++        modifier = Modifier
++            .fillMaxWidth()
++            .horizontalScroll(rememberScrollState())
++            .padding(horizontal = 12.dp, vertical = 6.dp),
++        horizontalArrangement = Arrangement.spacedBy(6.dp)
++    ) {
++        options.forEach { option ->
++            androidx.compose.material3.FilterChip(
++                selected = option == selected,
++                onClick = { onSelected(option) },
++                label = { Text(option, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
++            )
++        }
++    }
++}
+diff --git a/app/src/main/res/layout/left_sidebar_original.xml b/app/src/main/res/layout/left_sidebar_original.xml
+index 4f5525a..5c8f3d4 100644
+--- a/app/src/main/res/layout/left_sidebar_original.xml
++++ b/app/src/main/res/layout/left_sidebar_original.xml
+@@ -1024,7 +1024,8 @@
+                     android:textStyle="bold" />
+                 <LinearLayout
+                     android:layout_width="match_parent"
+-                    android:layout_height="66dp"
++                    android:layout_height="wrap_content"
++                    android:minHeight="66dp"
+                     android:layout_marginTop="14dp"
+                     android:orientation="horizontal">
+                     <LinearLayout
