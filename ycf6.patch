@@ -284,7 +284,7 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
                      s.disableInternet = it; s.extra("disableInternet", if (it) "1" else null)
                  }
              }
-@@ -1067,77 +1063,83 @@ private fun ShortcutCategoryV2(
+@@ -1067,77 +1063,80 @@ private fun ShortcutCategoryV2(
                      s.midiSoundFont = if (it == "Disabled") "" else it; s.extra("midiSoundFont", s.midiSoundFont.ifBlank { null })
                  }
              }
@@ -361,7 +361,11 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 -                }
 -            }
 +            if (!showHidden) {
-+                // Card 1: quality, Vulkan (Turnip) driver, DX wrapper, DXVK version, frame rate, FEXCore version
++                // DX wrapper is fixed to DXVK+VKD3D and hidden
++                androidx.compose.runtime.LaunchedEffect(Unit) {
++                    if (!s.wrapper.equals("dxvk+vkd3d", true)) { s.wrapper = "dxvk+vkd3d"; s.extra("dxwrapper", s.wrapper) }
++                }
++                // Card 1: quality, Vulkan driver, DXVK version, frame rate
 +                SettingsCard {
 +                    var customScreenSelected by remember {
 +                        mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
@@ -389,31 +393,24 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +                        SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, s.installing, installDriver) {
 +                            s.driverVersion = it; s.graphics("version", it)
 +                        }
++                        val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
++                        SettingsDivider()
++                        SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, s.installing, "DXVK",
++                            { v -> installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) } }) { s.selectDxvkVersion(it) }
++                        SettingsDivider()
++                        SettingText(uiStr(R.string.frame_rate), s.frameRate) { s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" }) }
 +                    }
-+                    SettingsDivider()
-+                    val shown = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
-+                    SettingChoice(uiStr(R.string.dxwrapper), shown, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it); s.extra("dxwrapper", s.wrapper) }
-+                    catalog?.let { c ->
-+                        if (s.wrapper.contains("dxvk", true)) {
-+                            val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
-+                            SettingsDivider()
-+                            SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, s.installing, "DXVK",
-+                                { v -> installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) } }) { s.selectDxvkVersion(it) }
-+                            SettingsDivider()
-+                            SettingText(uiStr(R.string.frame_rate), s.frameRate) { s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" }) }
-+                        }
-+                        if (s.arm64) {
-+                            SettingsDivider()
++                }
++                // Card 2: FEXCore version + preset on their own
++                if (s.arm64) {
++                    SettingsCard {
++                        catalog?.let { c ->
 +                            SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, s.installing, "FEXCore",
 +                                { v -> installRuntime("FEXCore", v) { installed -> s.fexVersion = installed; s.extra("fexcoreVersion", installed) } }) {
 +                                s.fexVersion = it; s.extra("fexcoreVersion", it)
 +                            }
++                            SettingsDivider()
 +                        }
-+                    }
-+                }
-+                // Card 2: FEXCore preset on its own
-+                if (s.arm64) {
-+                    SettingsCard {
 +                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it; s.extra("fexcorePreset", it) }
 +                    }
 +                }
@@ -441,12 +438,269 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 -            ShortcutGameSavesCard(s, context)
 +            if (showHidden) ShortcutGameSavesCard(s, context)
          }
-@@ -1470,4 +1472,4 @@ private fun ShortcutCategoryV2(
+@@ -1470,4 +1469,4 @@ private fun ShortcutCategoryV2(
              if (showHidden) SettingsCard { com.winlator.cmod.components.WindowsComponentsEntry(s.container) }
 -            SettingsCard {
 +            if (showHidden) SettingsCard {
                  SettingChoice(uiStr(R.string.vkbasalt_sharpness_effects), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
                      s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
+@@ -1475,5 +1474,5 @@ private fun ShortcutCategoryV2(
+                     SettingsDivider()
+                 }
+-                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
++                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
+             }
+             if (showHidden) com.winlator.cmod.ui.settings.CodecsSettings(s.builtinDecoder, s.softwareDecoding,
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+@@ -855,72 +855,75 @@ private fun ContainerCategoryV2(
+                 SettingsDivider()
+                 SettingChoice(uiStr(R.string.mouse_warp_override), s.mouseWarp, listOf("disable", "enable", "force")) { s.mouseWarp = it }
+             }
+-            if (!showHidden) {
+-                SettingsCard {
+-                    var customScreenSelected by remember {
+-                        mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
+-                    }
+-                    val shownScreen = if (customScreenSelected) "Custom"
+-                    else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
+-                    SettingChoice(uiStr(R.string.screen_size), shownScreen, screenEntries) {
+-                        if (it.equals("Custom", true)) {
+-                            customScreenSelected = true
+-                        } else {
+-                            customScreenSelected = false
+-                            s.screen = normalizeResolution(it)
+-                        }
+-                    }
+-                    if (shownScreen == "Custom") {
+-                        SettingsDivider()
+-                        SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { s.screen = it }
+-                    }
+-                    catalog?.let { c ->
+-                        if (s.renderer == "Vulkan") {
+-                            SettingsDivider()
+-                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
+-                                s.rendererDriver = it
+-                            }
+-                        }
+-                        SettingsDivider()
+-                        SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, installing, installDriver) {
+-                            s.driverVersion = it
+-                            s.graphics("version", it)
+-                        }
+-                    }
+-                    if (s.renderer == "Vulkan") {
+-                        SettingsDivider()
+-                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
+-                            s.frameGenEngine = "wfg"
+-                            s.frameGenEnabled = it
+-                        }
+-                    }
+-                }
+-                SettingsCard {
+-                    val shownWrapper = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
+-                    SettingChoice(uiStr(R.string.dxwrapper), shownWrapper, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it) }
+-                    catalog?.let { c ->
+-                        if (s.wrapper.contains("dxvk", true)) {
+-                            val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
+-                            SettingsDivider()
+-                            SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
+-                                installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
+-                            }) { s.selectDxvkVersion(it) }
+-                            SettingsDivider()
+-                            SettingText(uiStr(R.string.frame_rate), s.frameRate) {
+-                                s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
+-                            }
+-                        }
+-                        if (arm64) {
+-                            SettingsDivider()
+-                            SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, installing, "FEXCore", { v ->
+-                                installRuntime("FEXCore", v) { installed -> s.fexVersion = installed }
+-                            }) { s.fexVersion = it }
+-                        }
+-                    }
+-                    if (arm64) {
+-                        SettingsDivider()
+-                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it }
+-                    }
+-                }
+-            }
++            if (!showHidden) {
++                // DX wrapper is fixed to DXVK+VKD3D and hidden
++                androidx.compose.runtime.LaunchedEffect(Unit) {
++                    if (!s.wrapper.equals("dxvk+vkd3d", true)) s.wrapper = "dxvk+vkd3d"
++                }
++                // Card 1: quality, Vulkan driver, DXVK version, frame rate
++                SettingsCard {
++                    var customScreenSelected by remember {
++                        mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
++                    }
++                    val shownScreen = if (customScreenSelected) "Custom"
++                    else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
++                    SettingChoice(uiStr(R.string.screen_size), shownScreen, screenEntries) {
++                        if (it.equals("Custom", true)) {
++                            customScreenSelected = true
++                        } else {
++                            customScreenSelected = false
++                            s.screen = normalizeResolution(it)
++                        }
++                    }
++                    if (shownScreen == "Custom") {
++                        SettingsDivider()
++                        SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { s.screen = it }
++                    }
++                    catalog?.let { c ->
++                        SettingsDivider()
++                        SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, installing, installDriver) {
++                            s.driverVersion = it
++                            s.graphics("version", it)
++                        }
++                        val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
++                        SettingsDivider()
++                        SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
++                            installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
++                        }) { s.selectDxvkVersion(it) }
++                        SettingsDivider()
++                        SettingText(uiStr(R.string.frame_rate), s.frameRate) {
++                            s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
++                        }
++                    }
++                }
++                // Card 2: FEXCore version + preset on their own
++                if (arm64) {
++                    SettingsCard {
++                        catalog?.let { c ->
++                            SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, installing, "FEXCore", { v ->
++                                installRuntime("FEXCore", v) { installed -> s.fexVersion = installed }
++                            }) { s.fexVersion = it }
++                            SettingsDivider()
++                        }
++                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it }
++                    }
++                }
++                // Card 3: the rest. The build script moves Audio Driver in at the marker below.
++                SettingsCard {
++                    // YCF_REST_CARD
++                    if (s.renderer == "Vulkan") {
++                        SettingsDivider()
++                        catalog?.let { c ->
++                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
++                                s.rendererDriver = it
++                            }
++                            SettingsDivider()
++                        }
++                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
++                            s.frameGenEngine = "wfg"
++                            s.frameGenEnabled = it
++                        }
++                    }
++                }
++            }
+         }
+@@ -1203,5 +1206,5 @@ private fun ContainerCategoryV2(
+                 }
+-                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu64) { index, checked -> s.cpu64[index] = checked }
++                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity), s.cpu64) { index, checked -> s.cpu64[index] = checked }
+                 SettingsDivider()
+-                CpuSelectorRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
++                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
+             }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt b/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
+new file mode 100644
+index 0000000..2222222
+--- /dev/null
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
+@@ -0,0 +1,89 @@
++package com.winlator.cmod.ui.settings
++
++import android.os.Environment
++import android.widget.Toast
++import androidx.activity.compose.rememberLauncherForActivityResult
++import androidx.activity.result.contract.ActivityResultContracts
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.unit.dp
++import com.winlator.cmod.container.Shortcut
++import com.winlator.cmod.core.FileUtils
++import com.winlator.cmod.ui.library.LibraryImageCache
++import java.io.File
++
++/** YCF: processor affinity as one compact row of small squares (one per core). */
++@Composable
++internal fun YcfCpuRow(label: String, selected: List<Boolean>, onChanged: (Int, Boolean) -> Unit) {
++    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
++        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
++        Spacer(Modifier.height(6.dp))
++        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
++            selected.forEachIndexed { index, checked ->
++                Box(
++                    Modifier
++                        .weight(1f)
++                        .aspectRatio(1f)
++                        .clip(RoundedCornerShape(6.dp))
++                        .background(if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
++                        .clickable { onChanged(index, !checked) },
++                    contentAlignment = Alignment.Center
++                ) {
++                    Text(
++                        index.toString(),
++                        style = MaterialTheme.typography.labelMedium,
++                        color = if (checked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
++                    )
++                }
++            }
++        }
++    }
++}
++
++/** YCF: pick the image shown on the library (grid) card of this game. Saved as icons/NAME.user.png. */
++@Composable
++internal fun YcfArtworkRow(shortcut: Shortcut) {
++    val context = LocalContext.current
++    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
++        if (uri != null) {
++            val ok = runCatching {
++                val dir = File(Environment.getExternalStorageDirectory(), "Winlator/icons")
++                dir.mkdirs()
++                val dest = File(dir, FileUtils.getBasename(shortcut.file.path) + ".user.png")
++                context.contentResolver.openInputStream(uri)!!.use { input ->
++                    dest.outputStream().use { output -> input.copyTo(output) }
++                }
++                LibraryImageCache.notifyArtworkChanged()
++            }.isSuccess
++            Toast.makeText(context, if (ok) "Image updated" else "Could not save the image", Toast.LENGTH_SHORT).show()
++        }
++    }
++    Row(
++        Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
++        verticalAlignment = Alignment.CenterVertically
++    ) {
++        Column(Modifier.weight(1f)) {
++            Text("Game image", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
++            Text("Shown on the library card", style = MaterialTheme.typography.bodyMedium)
++        }
++        TextButton(onClick = { picker.launch("image/*") }) { Text("Choose") }
++    }
++}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt b/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
 index 937e027..0f35451 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
