@@ -34,6 +34,91 @@ jobs:
             echo "ERROR: ycf.patch in the repo is outdated (downloadProton still in build.gradle)"; exit 1
           fi
 
+      - name: Shortcut page tweaks (script)
+        working-directory: src
+        run: |
+          python3 - app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p, encoding="utf-8").read()
+
+          def skip_str(s, i):
+              q = s[i]
+              i += 1
+              while i < len(s):
+                  if s[i] == "\\":
+                      i += 2
+                      continue
+                  if s[i] == q:
+                      return i + 1
+                  i += 1
+              return i
+
+          def match(s, i, o, c):
+              # s[i] == o; returns index just after the matching c
+              depth = 0
+              while i < len(s):
+                  ch = s[i]
+                  if ch in "\"'":
+                      i = skip_str(s, i)
+                      continue
+                  if ch == o:
+                      depth += 1
+                  elif ch == c:
+                      depth -= 1
+                      if depth == 0:
+                          return i + 1
+                  i += 1
+              raise ValueError("unbalanced")
+
+          def enclosing_card(s, pos, lo):
+              k = pos
+              while True:
+                  k = s.rfind("SettingsCard {", lo, k)
+                  if k < 0:
+                      raise ValueError("no card")
+                  end = match(s, k + len("SettingsCard "), "{", "}")
+                  if end > pos:
+                      return k, end
+                  k -= 1
+
+          try:
+              g = s.index('"General" -> Column(')
+              # ---- Environment: hidden (kept only in hidden-settings mode); only the "Enter container" button stays
+              e = s.index("environmentLabel(s.container)", g)
+              k, end = enclosing_card(s, e, g)
+              card = s[k:end]
+              import re
+              b = re.search(r"(?<![A-Za-z])Button\(", card).start()
+              pe = match(card, b + len("Button"), "(", ")")
+              j = pe
+              while card[j].isspace():
+                  j += 1
+              be = match(card, j, "{", "}") if card[j] == "{" else pe
+              button = card[b:be]
+              s = (s[:k] + "if (showHidden) " + card + "\n            if (!showHidden) SettingsCard {\n                " + button
+                   + "\n            }" + s[end:])
+              print("ycf-tweaks: Environment card hidden")
+          except Exception as ex:
+              print("ycf-tweaks WARNING (environment):", ex)
+
+          try:
+              g = s.index('"General" -> Column(')
+              a = s.index("AudioDriverOptions(", g)
+              k, end = enclosing_card(s, a, g)
+              card = s[k:end]
+              inner = card[card.index("{") + 1:-1]
+              marker = "// YCF_REST_CARD"
+              assert marker in s, "marker missing"
+              s = s[:k] + "if (showHidden) " + s[k:]
+              s = s.replace(marker, inner.strip("\n"), 1)
+              print("ycf-tweaks: Audio driver moved into the last card")
+          except Exception as ex:
+              print("ycf-tweaks WARNING (audio):", ex)
+
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+
       - name: Rebrand (app name "ycf Win" + launcher icon)
         working-directory: src
         run: |
