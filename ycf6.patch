@@ -275,16 +275,18 @@ index 0000000..1111111
 diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-@@ -1041,8 +1041,4 @@ private fun ShortcutCategoryV2(
+@@ -1041,10 +1041,3 @@ private fun ShortcutCategoryV2(
 -                SettingToggle(uiStr(R.string.ui_fullscreen_stretched), s.fullscreen) {
 -                    s.fullscreen = it; s.extra("fullscreenStretched", if (it) "1" else null)
 -                }
 -                SettingsDivider()
-                 SettingToggle("Disable internet", s.disableInternet) {
-                     s.disableInternet = it; s.extra("disableInternet", if (it) "1" else null)
-                 }
+-                SettingToggle("Disable internet", s.disableInternet) {
+-                    s.disableInternet = it; s.extra("disableInternet", if (it) "1" else null)
+-                }
              }
-@@ -1067,77 +1063,80 @@ private fun ShortcutCategoryV2(
+             if (showHidden) SettingsCard {
+                 val hudEntries = listOf("Off", "Classic", "Modern")
+@@ -1067,77 +1060,80 @@ private fun ShortcutCategoryV2(
                      s.midiSoundFont = if (it == "Disabled") "" else it; s.extra("midiSoundFont", s.midiSoundFont.ifBlank { null })
                  }
              }
@@ -438,13 +440,13 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 -            ShortcutGameSavesCard(s, context)
 +            if (showHidden) ShortcutGameSavesCard(s, context)
          }
-@@ -1470,4 +1469,4 @@ private fun ShortcutCategoryV2(
+@@ -1470,4 +1466,4 @@ private fun ShortcutCategoryV2(
              if (showHidden) SettingsCard { com.winlator.cmod.components.WindowsComponentsEntry(s.container) }
 -            SettingsCard {
 +            if (showHidden) SettingsCard {
                  SettingChoice(uiStr(R.string.vkbasalt_sharpness_effects), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
                      s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
-@@ -1475,5 +1474,5 @@ private fun ShortcutCategoryV2(
+@@ -1475,5 +1471,5 @@ private fun ShortcutCategoryV2(
                      SettingsDivider()
                  }
 -                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
@@ -606,6 +608,23 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.
 -                CpuSelectorRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
 +                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
              }
+@@ -250,5 +253,5 @@ class ContainerEditorStateV2(
+     var fexVersion by mutableStateOf(editing?.fexCoreVersion ?: DefaultVersion.FEXCORE)
+     var boxVersion by mutableStateOf(editing?.box64Version ?: DefaultVersion.BOX64)
+-    var fexPreset by mutableStateOf(editing?.fexCorePreset ?: FEXCorePreset.EXTREME)
++    var fexPreset by mutableStateOf(editing?.fexCorePreset ?: "xtream-plus")
+     var boxPreset by mutableStateOf(editing?.box64Preset ?: Box64Preset.COMPATIBILITY)
+ 
+diff --git a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
+--- a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
+@@ -76,5 +76,5 @@ class ModernSidebarController internal constructor(internal val activity: XServerDisplayActivity)
+         if (drawerBaseWidth <= 0) return // match_parent / wrap_content: leave the layout alone
+         val target = if (panel == R.id.LLSubTaskManager)
+-            maxOf(drawerBaseWidth, (activity.resources.displayMetrics.widthPixels * 0.5f).toInt())
++            maxOf(drawerBaseWidth, (activity.resources.displayMetrics.widthPixels * 0.34f).toInt())
+         else drawerBaseWidth
+         if (lp.width != target) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt b/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
 new file mode 100644
 index 0000000..2222222
@@ -701,6 +720,233 @@ index 0000000..2222222
 +        TextButton(onClick = { picker.launch("image/*") }) { Text("Choose") }
 +    }
 +}
+diff --git a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
+index b43d758..189d7d5 100644
+--- a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
++++ b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
+@@ -27,6 +27,9 @@ import java.util.Iterator;
+ import java.util.Locale;
+ 
+ public class FEXCorePresetManager {
++    // YCF: built-in preset "xtream plus" (default for new containers).
++    public static final String XTREAM_PLUS_ID = "xtream-plus";
++
+     public static EnvVars getEnvVars(Context context, String id) {
+         EnvVars envVars = new EnvVars();
+ 
+@@ -68,6 +71,23 @@ public class FEXCorePresetManager {
+             envVars.putAll(getEnvVars(context, FEXCorePreset.PERFORMANCE));
+             envVars.put("FEX_SMCCHECKS", "none");
+         }
++        else if (id.equals(XTREAM_PLUS_ID)) {
++            envVars.put("FEX_SMALLTSCSCALE", "1");
++            envVars.put("FEX_MONOHACKS", "0");
++            envVars.put("FEX_HOSTFEATURES", "off");
++            envVars.put("FEX_HALFBARRIERTSOENABLED", "0");
++            envVars.put("FEX_MEMCPYSETTSOENABLED", "0");
++            envVars.put("FEX_TSOENABLED", "0");
++            envVars.put("FEX_VECTORTSOENABLED", "0");
++            envVars.put("FEX_DISABLEL2CACHE", "0");
++            envVars.put("FEX_MULTIBLOCK", "1");
++            envVars.put("FEX_X87REDUCEDPRECISION", "1");
++            envVars.put("FEX_VOLATILEMETADATA", "1");
++            envVars.put("FEX_HIDEHYPERVISORBIT", "0");
++            envVars.put("FEX_SMCCHECKS", "none");
++            envVars.put("FEX_DYNAMICL1CACHE", "0");
++            envVars.put("FEX_MAXINST", "5000");
++        }
+         else if (id.startsWith(FEXCorePreset.CUSTOM)) {
+             for (String[] preset : customPresetsIterator(context)) {
+                 if (preset[0].equals(id)) {
+@@ -87,6 +107,7 @@ public class FEXCorePresetManager {
+         presets.add(new FEXCorePreset(FEXCorePreset.INTERMEDIATE, context.getString(R.string.intermediate)));
+         presets.add(new FEXCorePreset(FEXCorePreset.PERFORMANCE, context.getString(R.string.performance)));
+         presets.add(new FEXCorePreset(FEXCorePreset.EXTREME, context.getString(R.string.extreme)));
++        presets.add(new FEXCorePreset(XTREAM_PLUS_ID, "xtream plus"));
+         for (String[] preset : customPresetsIterator(context)) presets.add(new FEXCorePreset(preset[0], preset[1]));
+         return presets;
+     }
+diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+index 0e3d5ed..1d46e6c 100644
+--- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
++++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+@@ -160,7 +160,6 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+             public void run() {
+                 activity.getWinHandler().listProcesses();
+                 activity.runOnUiThread(() -> {
+-                    updateCPUInfoView();
+                     updateMemoryInfoView();
+                 });
+             }
+diff --git a/app/src/main/res/layout/left_sidebar_original.xml b/app/src/main/res/layout/left_sidebar_original.xml
+index 5c8f3d4..9b65e07 100644
+--- a/app/src/main/res/layout/left_sidebar_original.xml
++++ b/app/src/main/res/layout/left_sidebar_original.xml
+@@ -1020,19 +1020,19 @@
+                     android:text="@string/task_manager"
+                     android:tag="i18n/task_manager"
+                     android:textColor="#FFFFFF"
+-                    android:textSize="24sp"
++                    android:textSize="17sp"
+                     android:textStyle="bold" />
+                 <LinearLayout
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:minHeight="66dp"
+-                    android:layout_marginTop="14dp"
++                    android:layout_marginTop="6dp"
+                     android:orientation="horizontal">
+                     <LinearLayout
+                         android:layout_width="0dp"
+                         android:layout_height="match_parent"
+                         android:layout_weight="1"
+                         android:orientation="vertical"
++                        android:visibility="gone"
+                         android:background="@drawable/sidebar_card"
+                         android:padding="9dp">
+                         <TextView
+@@ -1057,10 +1057,10 @@
+                         android:layout_width="0dp"
+                         android:layout_height="match_parent"
+                         android:layout_weight="1"
+-                        android:layout_marginStart="10dp"
++                        android:layout_marginStart="0dp"
+                         android:orientation="vertical"
+                         android:background="@drawable/sidebar_card"
+-                        android:padding="9dp">
++                        android:padding="7dp">
+                         <TextView
+                             android:id="@+id/TVMemoryTitle"
+                             android:layout_width="match_parent"
+@@ -1084,8 +1084,8 @@
+                 </LinearLayout>
+                 <LinearLayout
+                     android:layout_width="match_parent"
+-                    android:layout_height="38dp"
+-                    android:layout_marginTop="12dp"
++                    android:layout_height="24dp"
++                    android:layout_marginTop="6dp"
+                     android:orientation="horizontal"
+                     android:gravity="center_vertical">
+                     <TextView
+@@ -1096,14 +1096,14 @@
+                         android:text="@string/processes"
+                     android:tag="i18n/processes"
+                         android:textColor="#FFFFFF"
+-                        android:textSize="15sp"
++                        android:textSize="12sp"
+                         android:textStyle="bold" />
+                 </LinearLayout>
+                 <FrameLayout
+                     android:layout_width="match_parent"
+                     android:layout_height="wrap_content"
+-                    android:minHeight="180dp"
+-                    android:layout_marginTop="4dp">
++                    android:minHeight="0dp"
++                    android:layout_marginTop="2dp">
+                     <LinearLayout
+                         android:id="@+id/LLProcessList"
+                         android:layout_width="match_parent"
+@@ -1112,7 +1112,7 @@
+                     <TextView
+                         android:id="@+id/TVEmptyText"
+                         android:layout_width="match_parent"
+-                        android:layout_height="160dp"
++                        android:layout_height="80dp"
+                         android:gravity="center"
+                         android:text="@string/no_items_to_display"
+                     android:tag="i18n/no_items_to_display"
+@@ -1122,8 +1122,8 @@
+                 <LinearLayout
+                     android:id="@+id/BTTaskNewTask"
+                     android:layout_width="match_parent"
+-                    android:layout_height="48dp"
+-                    android:layout_marginTop="12dp"
++                    android:layout_height="36dp"
++                    android:layout_marginTop="6dp"
+                     android:gravity="center"
+                     android:clickable="true"
+                     android:focusable="true"
+diff --git a/app/src/main/res/layout/process_info_list_item.xml b/app/src/main/res/layout/process_info_list_item.xml
+index 64cdcf6..1c0ae3b 100644
+--- a/app/src/main/res/layout/process_info_list_item.xml
++++ b/app/src/main/res/layout/process_info_list_item.xml
+@@ -3,24 +3,24 @@
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:orientation="horizontal"
+     android:layout_width="match_parent"
+-    android:layout_height="62dp"
+-    android:layout_marginBottom="8dp"
++    android:layout_height="42dp"
++    android:layout_marginBottom="4dp"
+     android:gravity="center_vertical"
+     android:background="@drawable/sidebar_card"
+-    android:paddingStart="12dp"
+-    android:paddingEnd="8dp">
++    android:paddingStart="8dp"
++    android:paddingEnd="4dp">
+ 
+     <ImageView
+         android:id="@+id/IVIcon"
+-        android:layout_width="30dp"
+-        android:layout_height="30dp"
++        android:layout_width="24dp"
++        android:layout_height="24dp"
+         android:scaleType="fitCenter" />
+ 
+     <LinearLayout
+         android:layout_width="0dp"
+         android:layout_height="wrap_content"
+         android:layout_weight="1"
+-        android:layout_marginStart="10dp"
++        android:layout_marginStart="8dp"
+         android:orientation="vertical">
+ 
+         <TextView
+@@ -30,34 +30,34 @@
+             android:maxLines="1"
+             android:ellipsize="end"
+             android:textColor="?attr/ingameSidebarOnSurface"
+-            android:textSize="14sp" />
++            android:textSize="12sp" />
+ 
+         <TextView
+             android:id="@+id/TVPID"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:layout_marginTop="2dp"
++            android:layout_marginTop="0dp"
+             android:textColor="?attr/ingameSidebarOnSurfaceVariant"
+-            android:textSize="11sp" />
++            android:textSize="10sp" />
+     </LinearLayout>
+ 
+     <TextView
+         android:id="@+id/TVMemoryUsage"
+-        android:layout_width="72dp"
++        android:layout_width="58dp"
+         android:layout_height="wrap_content"
+         android:gravity="end"
+         android:maxLines="1"
+         android:textColor="?attr/ingameSidebarOnSurfaceVariant"
+-        android:textSize="12sp" />
++        android:textSize="10sp" />
+ 
+     <ImageButton
+         android:id="@+id/BTMenu"
+-        android:layout_width="32dp"
+-        android:layout_height="32dp"
+-        android:layout_marginStart="4dp"
++        android:layout_width="28dp"
++        android:layout_height="28dp"
++        android:layout_marginStart="2dp"
+         android:background="?android:attr/selectableItemBackgroundBorderless"
+         android:contentDescription="More options"
+-        android:padding="7dp"
++        android:padding="6dp"
+         android:src="@drawable/ui_ic_more"
+         app:tint="?attr/ingameSidebarOnSurfaceVariant" />
+ 
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt b/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
 index 937e027..0f35451 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
