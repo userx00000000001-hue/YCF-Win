@@ -184,6 +184,11 @@ jobs:
           rm -f app/src/main/assets/proton-11.0-7-arm64ec.tar.zst
           rm -rf app/src/main/assets/ludashisteam
 
+      - name: Show biggest files
+        working-directory: src
+        run: |
+          du -ah app/src/main/assets app/src/main/jniLibs app/src/main/res 2>/dev/null | sort -rh | head -40
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
