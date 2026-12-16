@@ -1,3 +1,335 @@
+diff --git a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
+index b43d758..189d7d5 100644
+--- a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
++++ b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
+@@ -27,6 +27,9 @@ import java.util.Iterator;
+ import java.util.Locale;
+ 
+ public class FEXCorePresetManager {
++    // YCF: built-in preset "xtream plus" (default for new containers).
++    public static final String XTREAM_PLUS_ID = "xtream-plus";
++
+     public static EnvVars getEnvVars(Context context, String id) {
+         EnvVars envVars = new EnvVars();
+ 
+@@ -68,6 +71,23 @@ public class FEXCorePresetManager {
+             envVars.putAll(getEnvVars(context, FEXCorePreset.PERFORMANCE));
+             envVars.put("FEX_SMCCHECKS", "none");
+         }
++        else if (id.equals(XTREAM_PLUS_ID)) {
++            envVars.put("FEX_SMALLTSCSCALE", "1");
++            envVars.put("FEX_MONOHACKS", "0");
++            envVars.put("FEX_HOSTFEATURES", "off");
++            envVars.put("FEX_HALFBARRIERTSOENABLED", "0");
++            envVars.put("FEX_MEMCPYSETTSOENABLED", "0");
++            envVars.put("FEX_TSOENABLED", "0");
++            envVars.put("FEX_VECTORTSOENABLED", "0");
++            envVars.put("FEX_DISABLEL2CACHE", "0");
++            envVars.put("FEX_MULTIBLOCK", "1");
++            envVars.put("FEX_X87REDUCEDPRECISION", "1");
++            envVars.put("FEX_VOLATILEMETADATA", "1");
++            envVars.put("FEX_HIDEHYPERVISORBIT", "0");
++            envVars.put("FEX_SMCCHECKS", "none");
++            envVars.put("FEX_DYNAMICL1CACHE", "0");
++            envVars.put("FEX_MAXINST", "5000");
++        }
+         else if (id.startsWith(FEXCorePreset.CUSTOM)) {
+             for (String[] preset : customPresetsIterator(context)) {
+                 if (preset[0].equals(id)) {
+@@ -87,6 +107,7 @@ public class FEXCorePresetManager {
+         presets.add(new FEXCorePreset(FEXCorePreset.INTERMEDIATE, context.getString(R.string.intermediate)));
+         presets.add(new FEXCorePreset(FEXCorePreset.PERFORMANCE, context.getString(R.string.performance)));
+         presets.add(new FEXCorePreset(FEXCorePreset.EXTREME, context.getString(R.string.extreme)));
++        presets.add(new FEXCorePreset(XTREAM_PLUS_ID, "xtream plus"));
+         for (String[] preset : customPresetsIterator(context)) presets.add(new FEXCorePreset(preset[0], preset[1]));
+         return presets;
+     }
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
+index 8dbe250..90c3583 100644
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
++++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
+@@ -36,8 +36,11 @@ public class ControlElement {
+     public static final float TRACKPAD_MAX_SPEED = 20.0f;
+     public static final byte TRACKPAD_ACCELERATION_THRESHOLD = 4;
+     public static final short BUTTON_MIN_TIME_TO_KEEP_PRESSED = 300;
++    // YCF: steering wheel (full lock in degrees)
++    public static final float WHEEL_MAX_DEGREES = 120f;
++    public static final int WHEEL_STYLE_COUNT = 5;
+     public enum Type {
+-        BUTTON, D_PAD, RANGE_BUTTON, STICK, TRACKPAD, DYNAMIC_STICK;
++        BUTTON, D_PAD, RANGE_BUTTON, STICK, TRACKPAD, DYNAMIC_STICK, STEERING_WHEEL;
+ 
+         public static String[] names() {
+             Type[] types = values();
+@@ -95,6 +98,10 @@ public class ControlElement {
+     private String customIconPath = null;
+     private Bitmap customIconBitmap = null;
+     private int currentPointerId = -1;
++    private float wheelAngle = 0f;
++    private float wheelTouchAngle = 0f;
++    private int wheelStyle = 0;
++    private boolean wheelAutoCenter = true;
+     private final Rect boundingBox = new Rect();
+     private boolean[] states = new boolean[4];
+     private boolean boundingBoxNeedsUpdate = true;
+@@ -115,7 +122,7 @@ public class ControlElement {
+         setBinding(Binding.NONE);
+         scroller = null;
+ 
+-        if (type == Type.STICK || type == Type.DYNAMIC_STICK) {
++        if (type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
+             if (bindings.length < 4) setBindingCount(4);
+             bindings[0] = Binding.KEY_W;
+             bindings[1] = Binding.KEY_D;
+@@ -303,6 +310,16 @@ public class ControlElement {
+         this.deadZone = Math.max(0f, Math.min(0.5f, deadZone));
+     }
+ 
++    // YCF: steering wheel look (0..WHEEL_STYLE_COUNT-1) and release behaviour
++    public int getWheelStyle() { return wheelStyle; }
++    public void setWheelStyle(int value) {
++        wheelStyle = Math.max(0, Math.min(WHEEL_STYLE_COUNT - 1, value));
++    }
++
++    // true: the wheel returns to straight when released; false: it stays turned until the user turns it back
++    public boolean isWheelAutoCenter() { return wheelAutoCenter; }
++    public void setWheelAutoCenter(boolean value) { wheelAutoCenter = value; }
++
+     public float getAreaWidthRatio() { return areaWidthRatio; }
+     public void setAreaWidthRatio(float value) {
+         if (Float.isNaN(value) || Float.isInfinite(value)) return;
+@@ -434,6 +451,7 @@ public class ControlElement {
+                 break;
+             }
+             case TRACKPAD:
++            case STEERING_WHEEL:
+             case STICK: {
+                 halfWidth = snappingSize * 6;
+                 halfHeight = snappingSize * 6;
+@@ -906,6 +924,91 @@ public class ControlElement {
+                 break;
+             }
+ 
++            case STEERING_WHEEL: {
++                float cx = boundingBox.centerX();
++                float cy = boundingBox.centerY();
++                float outer = Math.min(boundingBox.width(), boundingBox.height()) * 0.5f;
++                float rim = Math.max(3f, outer * 0.16f);
++                float spoke = Math.max(2f, outer * 0.10f);
++
++                setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, active ? 140 : 96), 0);
++                canvas.drawCircle(cx, cy, outer, paint);
++
++                canvas.save();
++                canvas.rotate(wheelAngle, cx, cy);
++                int ringColor = currentPointerId != -1
++                        ? withStickFeedbackAlpha(getThemeColor(), 235) : withAlpha(getThemeColor(), active ? 235 : 190);
++                int spokeColor = withAlpha(getThemeColor(), 200);
++                float markTop = cy - outer;   // top of the rim (where the marker is drawn)
++                float hub = outer * 0.20f;
++
++                switch (wheelStyle) {
++                    case 1: { // Sport: round rim, three thick spokes (left, right, bottom)
++                        setupPaint(paint, Paint.Style.STROKE, ringColor, rim);
++                        canvas.drawCircle(cx, cy, outer - rim * 0.5f, paint);
++                        float wLen = outer - rim;
++                        setupPaint(paint, Paint.Style.STROKE, spokeColor, spoke * 1.6f);
++                        canvas.drawLine(cx - wLen, cy, cx + wLen, cy, paint);
++                        canvas.drawLine(cx, cy, cx, cy + wLen, paint);
++                        hub = outer * 0.26f;
++                        break;
++                    }
++                    case 2: { // Racing: flat-bottom rim
++                        float wr = outer - rim * 0.5f;
++                        android.graphics.RectF wOval = new android.graphics.RectF(cx - wr, cy - wr, cx + wr, cy + wr);
++                        setupPaint(paint, Paint.Style.STROKE, ringColor, rim);
++                        canvas.drawArc(wOval, 125f, 290f, false, paint);
++                        double wAng = Math.toRadians(55);
++                        float wFx = (float)(wr * Math.cos(wAng));
++                        float wFy = (float)(wr * Math.sin(wAng));
++                        canvas.drawLine(cx - wFx, cy + wFy, cx + wFx, cy + wFy, paint);
++                        setupPaint(paint, Paint.Style.STROKE, spokeColor, spoke);
++                        canvas.drawLine(cx - wr, cy, cx + wr, cy, paint);
++                        canvas.drawLine(cx, cy, cx, cy + wFy, paint);
++                        break;
++                    }
++                    case 3: { // Minimal: thin rim, no spokes
++                        setupPaint(paint, Paint.Style.STROKE, ringColor, Math.max(2f, rim * 0.6f));
++                        canvas.drawCircle(cx, cy, outer - rim * 0.3f, paint);
++                        hub = outer * 0.12f;
++                        break;
++                    }
++                    case 4: { // Formula: rectangular wheel with two grips
++                        float wHw = outer * 0.94f;
++                        float wHh = outer * 0.58f;
++                        android.graphics.RectF wBox = new android.graphics.RectF(cx - wHw, cy - wHh, cx + wHw, cy + wHh);
++                        setupPaint(paint, Paint.Style.STROKE, ringColor, rim * 0.8f);
++                        canvas.drawRoundRect(wBox, wHh * 0.5f, wHh * 0.5f, paint);
++                        setupPaint(paint, Paint.Style.STROKE, spokeColor, rim * 1.2f);
++                        canvas.drawLine(cx - wHw + rim, cy - wHh * 0.45f, cx - wHw + rim, cy + wHh * 0.45f, paint);
++                        canvas.drawLine(cx + wHw - rim, cy - wHh * 0.45f, cx + wHw - rim, cy + wHh * 0.45f, paint);
++                        markTop = cy - wHh;
++                        hub = outer * 0.16f;
++                        break;
++                    }
++                    default: { // Classic: round rim, left/right and bottom spokes
++                        setupPaint(paint, Paint.Style.STROKE, ringColor, rim);
++                        canvas.drawCircle(cx, cy, outer - rim * 0.5f, paint);
++                        float wSpokeLen = outer - rim;
++                        setupPaint(paint, Paint.Style.STROKE, spokeColor, spoke);
++                        canvas.drawLine(cx - wSpokeLen, cy, cx + wSpokeLen, cy, paint);
++                        canvas.drawLine(cx, cy, cx, cy + wSpokeLen, paint);
++                        break;
++                    }
++                }
++
++                setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, 235), 0);
++                canvas.drawCircle(cx, cy, hub, paint);
++                setupPaint(paint, Paint.Style.STROKE, ringColor, Math.max(2f, spoke * 0.6f));
++                canvas.drawCircle(cx, cy, hub, paint);
++
++                // marker at the top of the rim, so the rotation is visible
++                setupPaint(paint, Paint.Style.FILL, 0xffffffff, 0);
++                canvas.drawRect(cx - spoke * 0.6f, markTop, cx + spoke * 0.6f, markTop + rim + 2f, paint);
++                canvas.restore();
++                break;
++            }
++
+             case TRACKPAD: {
+                 
+                 float radius = boundingBox.height() * 0.18f;
+@@ -974,8 +1077,12 @@ public class ControlElement {
+ 
+             elementJSONObject.put("bindings", bindingsJSONArray);
+             elementJSONObject.put("scale", Float.valueOf(scale));
+-            if ((type == Type.STICK || type == Type.DYNAMIC_STICK) && deadZone != STICK_DEAD_ZONE)
++            if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) && deadZone != STICK_DEAD_ZONE)
+                 elementJSONObject.put("deadZone", deadZone);
++            if (type == Type.STEERING_WHEEL) {
++                if (wheelStyle != 0) elementJSONObject.put("wheelStyle", wheelStyle);
++                if (!wheelAutoCenter) elementJSONObject.put("wheelAutoCenter", false);
++            }
+             if (type == Type.DYNAMIC_STICK) {
+                 elementJSONObject.put("areaWidthRatio", areaWidthRatio);
+                 elementJSONObject.put("areaHeightRatio", areaHeightRatio);
+@@ -1052,6 +1159,10 @@ public class ControlElement {
+                     dynamicThumbY = y;
+                     invalidateSelf();
+                 }
++                if (type == Type.STEERING_WHEEL) {
++                    if (wheelAutoCenter) wheelAngle = 0f;
++                    wheelTouchAngle = wheelTouchAngleAt(x, y);
++                }
+                 return handleTouchMove(pointerId, x, y);
+             }
+         }
+@@ -1066,12 +1177,18 @@ public class ControlElement {
+                getBindingAt(3) == Binding.GAMEPAD_DPAD_LEFT;
+     }
+ 
++    // Angle (degrees) of a touch point around the wheel centre.
++    private float wheelTouchAngleAt(float x, float y) {
++        Rect box = getBoundingBox();
++        return (float)Math.toDegrees(Math.atan2(y - box.centerY(), x - box.centerX()));
++    }
++
+     public boolean handleTouchMove(int pointerId, float x, float y) {
+         if (pointerId == currentPointerId && type == Type.BUTTON && mouseMoveMode) {
+             inputControlsView.getTouchpadView().mouseMove(x, y, MotionEvent.ACTION_MOVE);
+             return true;
+         }
+-        else if (pointerId == currentPointerId && (type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK)) {
++        else if (pointerId == currentPointerId && (type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL)) {
+             float deltaX, deltaY;
+             Rect boundingBox = getBoundingBox();
+             float radius = boundingBox.width() * 0.5f;
+@@ -1083,6 +1200,21 @@ public class ControlElement {
+                 deltaY = deltaPoint[1];
+                 currentPosition.set(x, y);
+             }
++            else if (type == Type.STEERING_WHEEL) {
++                // The wheel follows the finger: rotate by the angle the finger travelled around the centre.
++                float dx = x - boundingBox.centerX();
++                float dy = y - boundingBox.centerY();
++                if (dx * dx + dy * dy > radius * radius * 0.0144f) {
++                    float angle = wheelTouchAngleAt(x, y);
++                    float diff = angle - wheelTouchAngle;
++                    while (diff > 180f) diff -= 360f;
++                    while (diff < -180f) diff += 360f;
++                    wheelAngle = Mathf.clamp(wheelAngle + diff, -WHEEL_MAX_DEGREES, WHEEL_MAX_DEGREES);
++                    wheelTouchAngle = angle;
++                }
++                deltaX = Mathf.clamp(wheelAngle / WHEEL_MAX_DEGREES, -1, 1);
++                deltaY = 0f;
++            }
+             else {
+                 float offsetX;
+                 float offsetY;
+@@ -1108,7 +1240,7 @@ public class ControlElement {
+                 deltaY = Mathf.clamp(offsetY / radius, -1, 1);
+             }
+ 
+-            if (type == Type.STICK || type == Type.DYNAMIC_STICK) {
++            if (type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
+                 if (currentPosition == null) currentPosition = new PointF();
+                 float visualX = type == Type.DYNAMIC_STICK ? currentPosition.x + deltaX * radius
+                         : boundingBox.left + deltaX * radius + radius;
+@@ -1173,7 +1305,7 @@ public class ControlElement {
+                         this.states[i] = state;
+                     }
+                 }
+-                if (redraw && type == Type.STICK) invalidateSelf();
++                if (redraw && (type == Type.STICK || type == Type.STEERING_WHEEL)) invalidateSelf();
+                 return true;
+             }
+             else if (type == Type.TRACKPAD) {
+@@ -1323,12 +1455,15 @@ public class ControlElement {
+                     invalidateSelf();
+                 }
+             }
+-            else if (type == Type.RANGE_BUTTON || type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK) {
++            else if (type == Type.RANGE_BUTTON || type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
+                 
+                 
+                 
+                 
+-                if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.TRACKPAD) && getBindingAt(0).isGamepad()) {
++                if (type == Type.STEERING_WHEEL && !wheelAutoCenter) {
++                    // wheel stays turned: keep the current steering input until the user turns it again
++                }
++                else if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.TRACKPAD || type == Type.STEERING_WHEEL) && getBindingAt(0).isGamepad()) {
+                     inputControlsView.handleStickInput(getBindingAt(0), 0f, 0f);
+                     for (byte i = 0; i < states.length; i++) states[i] = false;
+                 }
+@@ -1351,6 +1486,7 @@ public class ControlElement {
+                 }
+ 
+                 if (currentPosition != null) currentPosition = null;
++                if (type == Type.STEERING_WHEEL && wheelAutoCenter) wheelAngle = 0f;
+                 if (type == Type.DYNAMIC_STICK) {
+                     dynamicThumbX = 0;
+                     dynamicThumbY = 0;
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
+index add7dd3..437cf47 100644
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
++++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
+@@ -225,8 +225,15 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
+                 element.setY((int)(elementJSONObject.getDouble("y") * inputControlsView.getMaxHeight()));
+                 element.setScale((float)elementJSONObject.getDouble("scale"));
+                 if ((element.getType() == ControlElement.Type.STICK ||
+-                        element.getType() == ControlElement.Type.DYNAMIC_STICK) && elementJSONObject.has("deadZone"))
++                        element.getType() == ControlElement.Type.DYNAMIC_STICK ||
++                        element.getType() == ControlElement.Type.STEERING_WHEEL) && elementJSONObject.has("deadZone"))
+                     element.setDeadZone((float)elementJSONObject.getDouble("deadZone"));
++                if (element.getType() == ControlElement.Type.STEERING_WHEEL) {
++                    if (elementJSONObject.has("wheelStyle"))
++                        element.setWheelStyle(elementJSONObject.getInt("wheelStyle"));
++                    if (elementJSONObject.has("wheelAutoCenter"))
++                        element.setWheelAutoCenter(elementJSONObject.getBoolean("wheelAutoCenter"));
++                }
+                 if (element.getType() == ControlElement.Type.DYNAMIC_STICK) {
+                     if (elementJSONObject.has("areaWidthRatio"))
+                         element.setAreaWidthRatio((float)elementJSONObject.getDouble("areaWidthRatio"));
 diff --git a/app/src/main/java/com/winlator/cmod/ui/FpsLimiterControl.java b/app/src/main/java/com/winlator/cmod/ui/FpsLimiterControl.java
 index 57b297a..1c1cc70 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/FpsLimiterControl.java
@@ -12,6 +344,136 @@ index 57b297a..1c1cc70 100644
          if ("0".equals(oldEnabled)) limit = 0;
  
          if (limit >= SLIDER_MAX_FPS || (limit > 0 && limit % STEP_FPS != 0)) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
+index 3c0fedf..ed70022 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
+@@ -79,7 +79,7 @@ class ModernSidebarController internal constructor(internal val activity: XServe
+         if (drawerBaseWidth == Int.MIN_VALUE) drawerBaseWidth = lp.width
+         if (drawerBaseWidth <= 0) return // match_parent / wrap_content: leave the layout alone
+         val target = if (panel == R.id.LLSubTaskManager)
+-            maxOf(drawerBaseWidth, (activity.resources.displayMetrics.widthPixels * 0.5f).toInt())
++            maxOf(drawerBaseWidth, (activity.resources.displayMetrics.widthPixels * 0.34f).toInt())
+         else drawerBaseWidth
+         if (lp.width != target) {
+             lp.width = target
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+index ce06fc1..52e1f58 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+@@ -260,7 +260,7 @@ private class ContainerEditorStateV2(
+     var emulator by mutableStateOf(editing?.emulator ?: "FEXCore")
+     var fexVersion by mutableStateOf(editing?.fexCoreVersion ?: DefaultVersion.FEXCORE)
+     var boxVersion by mutableStateOf(editing?.box64Version ?: DefaultVersion.BOX64)
+-    var fexPreset by mutableStateOf(editing?.fexCorePreset ?: FEXCorePreset.EXTREME)
++    var fexPreset by mutableStateOf(editing?.fexCorePreset ?: "xtream-plus")
+     var boxPreset by mutableStateOf(editing?.box64Preset ?: Box64Preset.COMPATIBILITY)
+ 
+     var exclusive by mutableStateOf(editing?.isExclusiveXInput ?: true)
+@@ -856,6 +856,11 @@ private fun ContainerCategoryV2(
+                 SettingChoice(uiStr(R.string.mouse_warp_override), s.mouseWarp, listOf("disable", "enable", "force")) { s.mouseWarp = it }
+             }
+             if (!showHidden) {
++                // DX wrapper is fixed to DXVK+VKD3D and hidden
++                androidx.compose.runtime.LaunchedEffect(Unit) {
++                    if (!s.wrapper.equals("dxvk+vkd3d", true)) s.wrapper = "dxvk+vkd3d"
++                }
++                // Card 1: quality, Vulkan driver, DXVK version, frame rate
+                 SettingsCard {
+                     var customScreenSelected by remember {
+                         mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
+@@ -875,51 +880,49 @@ private fun ContainerCategoryV2(
+                         SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { s.screen = it }
+                     }
+                     catalog?.let { c ->
+-                        if (s.renderer == "Vulkan") {
+-                            SettingsDivider()
+-                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
+-                                s.rendererDriver = it
+-                            }
+-                        }
+                         SettingsDivider()
+                         SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, installing, installDriver) {
+                             s.driverVersion = it
+                             s.graphics("version", it)
+                         }
+-                    }
+-                    if (s.renderer == "Vulkan") {
++                        val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
+                         SettingsDivider()
+-                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
+-                            s.frameGenEngine = "wfg"
+-                            s.frameGenEnabled = it
++                        SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
++                            installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
++                        }) { s.selectDxvkVersion(it) }
++                        SettingsDivider()
++                        SettingText(uiStr(R.string.frame_rate), s.frameRate) {
++                            s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
+                         }
+                     }
+                 }
+-                SettingsCard {
+-                    val shownWrapper = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
+-                    SettingChoice(uiStr(R.string.dxwrapper), shownWrapper, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it) }
+-                    catalog?.let { c ->
+-                        if (s.wrapper.contains("dxvk", true)) {
+-                            val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
+-                            SettingsDivider()
+-                            SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
+-                                installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
+-                            }) { s.selectDxvkVersion(it) }
+-                            SettingsDivider()
+-                            SettingText(uiStr(R.string.frame_rate), s.frameRate) {
+-                                s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
+-                            }
+-                        }
+-                        if (arm64) {
+-                            SettingsDivider()
++                // Card 2: FEXCore version + preset on their own
++                if (arm64) {
++                    SettingsCard {
++                        catalog?.let { c ->
+                             SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, installing, "FEXCore", { v ->
+                                 installRuntime("FEXCore", v) { installed -> s.fexVersion = installed }
+                             }) { s.fexVersion = it }
++                            SettingsDivider()
+                         }
++                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it }
+                     }
+-                    if (arm64) {
++                }
++                // Card 3: the rest. The build script moves Audio Driver in at the marker below.
++                SettingsCard {
++                    // YCF_REST_CARD
++                    if (s.renderer == "Vulkan") {
+                         SettingsDivider()
+-                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it }
++                        catalog?.let { c ->
++                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
++                                s.rendererDriver = it
++                            }
++                            SettingsDivider()
++                        }
++                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
++                            s.frameGenEngine = "wfg"
++                            s.frameGenEnabled = it
++                        }
+                     }
+                 }
+             }
+@@ -1207,9 +1210,9 @@ private fun ContainerCategoryV2(
+                     SettingToggle(uiStr(R.string.ui_sync_cpu_topology), s.syncCpu) { s.syncCpu = it }
+                     SettingsDivider()
+                 }
+-                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu64) { index, checked -> s.cpu64[index] = checked }
++                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity), s.cpu64) { index, checked -> s.cpu64[index] = checked }
+                 SettingsDivider()
+-                CpuSelectorRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
++                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
+             }
+             if (showHidden) com.winlator.cmod.ui.settings.CodecsSettings(s.builtinDecoder, s.softwareDecoding,
+                 { s.builtinDecoder = it }, { s.softwareDecoding = it })
 diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
 index b3fb3c0..7c82040 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
@@ -68,8 +530,81 @@ index ba9a61a..3040356 100644
          } else if (DRIVE_ID_C.equals(id)) {
              handleDriveCSelection();
          } else if (DRIVE_ID_Z.equals(id)) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
+index 20324f0..882dc16 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
+@@ -310,7 +310,7 @@ private fun ElementFields(
+         }
+     }
+     Percent(stringResource(R.string.scale), element.scale, 5, { element.scale = it; canvas.invalidate() }, save, 0.3f..4f)
+-    if (type == ControlElement.Type.STICK || type == ControlElement.Type.DYNAMIC_STICK) {
++    if (type == ControlElement.Type.STICK || type == ControlElement.Type.DYNAMIC_STICK || type == ControlElement.Type.STEERING_WHEEL) {
+         var deadZone by remember(element) { mutableStateOf(element.deadZone) }
+         Column {
+             Text(uiStr(R.string.ui_dead_zone_1_s, (deadZone * 100).roundToInt()))
+@@ -325,6 +325,23 @@ private fun ElementFields(
+             )
+         }
+     }
++    if (type == ControlElement.Type.STEERING_WHEEL) {
++        val wheelNames = listOf("Classic", "Sport", "Racing (flat bottom)", "Minimal", "Formula")
++        Choice("Wheel shape", element.wheelStyle, (0 until ControlElement.WHEEL_STYLE_COUNT).toList(), { wheelNames.getOrElse(it) { "Classic" } }) {
++            if (it != element.wheelStyle) { element.wheelStyle = it; canvas.invalidate(); save() }
++        }
++        var autoCenter by remember(element) { mutableStateOf(element.isWheelAutoCenter) }
++        Row(verticalAlignment = Alignment.CenterVertically) {
++            Column(modifier = Modifier.weight(1f)) {
++                Text("Return to center on release")
++                Text(
++                    if (autoCenter) "On: the wheel goes straight when you let go" else "Off: the wheel stays turned until you turn it back",
++                    style = MaterialTheme.typography.labelSmall
++                )
++            }
++            Switch(checked = autoCenter, onCheckedChange = { autoCenter = it; element.isWheelAutoCenter = it; save() })
++        }
++    }
+     if (type == ControlElement.Type.DYNAMIC_STICK) {
+         RatioSlider(uiStr(R.string.ui_touch_area_width), element.areaWidthRatio, 0.15f, 1f,
+             { element.areaWidthRatio = it; canvas.invalidate() }, save)
+@@ -366,7 +383,7 @@ private fun ElementFields(
+     }
+     val bindingLabels = when (type) {
+         ControlElement.Type.BUTTON -> listOf(R.string.binding, R.string.binding_secondary)
+-        ControlElement.Type.D_PAD, ControlElement.Type.STICK, ControlElement.Type.DYNAMIC_STICK, ControlElement.Type.TRACKPAD ->
++        ControlElement.Type.D_PAD, ControlElement.Type.STICK, ControlElement.Type.DYNAMIC_STICK, ControlElement.Type.TRACKPAD, ControlElement.Type.STEERING_WHEEL ->
+             listOf(R.string.binding_up, R.string.binding_right, R.string.binding_down, R.string.binding_left)
+         else -> emptyList()
+     }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt
+index 1414ff6..e955fad 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt
+@@ -50,6 +50,8 @@ internal class EditorHistory(private val profile: ControlsProfile, private val c
+         areaWidthRatio = data.optDouble("areaWidthRatio", 0.38).toFloat()
+         areaHeightRatio = data.optDouble("areaHeightRatio", 0.64).toFloat()
+         stickRadiusRatio = data.optDouble("stickRadiusRatio", 0.14).toFloat()
++        wheelStyle = data.optInt("wheelStyle", 0)
++        isWheelAutoCenter = data.optBoolean("wheelAutoCenter", true)
+         text = data.optString("text")
+         setIconId(data.optInt("iconId"))
+         if (data.has("range")) range = ControlElement.Range.valueOf(data.getString("range"))
+diff --git a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt b/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
+index 937e027..0f35451 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
+@@ -7,7 +7,8 @@ import com.winlator.cmod.core.WineInfo
+ 
+ // Reuse shortcut metadata from the loader; do not reopen and decode every shortcut again.
+ internal fun resolveLibraryEnvironmentLabels(context: Context, items: List<LibraryItem>): List<LibraryItem> = runCatching {
+-    if (items.none { it.wineVersion != null }) return items
++    // YCF: keep the container name (set by the loader) instead of "Proton x.y · Renderer".
++    if (true || items.none { it.wineVersion != null }) return items
+     val contents = ContentsManager(context).apply { syncContents() }
+     val runtimes = mutableMapOf<String, String>()
+     items.map { item ->
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
-index 7b6b492..3b59adc 100644
+index 7b6b492..8c4bf7a 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
 @@ -73,7 +73,7 @@ import java.io.FileOutputStream
@@ -157,7 +692,7 @@ index 7b6b492..3b59adc 100644
                                  style = MaterialTheme.typography.labelSmall,
                                  color = MaterialTheme.colorScheme.onSurfaceVariant
                              )
-@@ -677,12 +683,14 @@ internal fun SettingInstallChoice(
+@@ -677,14 +683,16 @@ internal fun SettingInstallChoice(
              modifier = Modifier.widthIn(min = 240.dp, max = 440.dp).heightIn(max = 480.dp)
          ) {
              // YCF: horizontal filter between what is already installed and what still has to be downloaded.
@@ -178,6 +713,8 @@ index 7b6b492..3b59adc 100644
 -                }
 +                isAvailable && (filter == "All" || tagOf(value) == filter)
              }.forEach { value ->
+                 val available = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
+                 val busy = "$prefix:$value" in installing
 @@ -693,7 +701,7 @@ internal fun SettingInstallChoice(
                          Column {
                              Text(value, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (available) 1f else .52f))
@@ -221,7 +758,7 @@ index 7b6b492..3b59adc 100644
                      trailingIcon = {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt b/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt
 new file mode 100644
-index 0000000..1111111
+index 0000000..65dbd00
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt
 @@ -0,0 +1,47 @@
@@ -272,362 +809,9 @@ index 0000000..1111111
 +        return chips
 +    }
 +}
-diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
---- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-+++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-@@ -1041,10 +1041,3 @@ private fun ShortcutCategoryV2(
--                SettingToggle(uiStr(R.string.ui_fullscreen_stretched), s.fullscreen) {
--                    s.fullscreen = it; s.extra("fullscreenStretched", if (it) "1" else null)
--                }
--                SettingsDivider()
--                SettingToggle("Disable internet", s.disableInternet) {
--                    s.disableInternet = it; s.extra("disableInternet", if (it) "1" else null)
--                }
-             }
-             if (showHidden) SettingsCard {
-                 val hudEntries = listOf("Off", "Classic", "Modern")
-@@ -1067,77 +1060,80 @@ private fun ShortcutCategoryV2(
-                     s.midiSoundFont = if (it == "Disabled") "" else it; s.extra("midiSoundFont", s.midiSoundFont.ifBlank { null })
-                 }
-             }
--            if (!showHidden) {
--                SettingsCard {
--                    var customScreenSelected by remember {
--                        mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
--                    }
--                    val screenChoice = if (customScreenSelected) "Custom"
--                    else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
--                    SettingChoice(uiStr(R.string.screen_size), screenChoice, screenEntries) {
--                        if (it.equals("Custom", true)) {
--                            customScreenSelected = true
--                        } else {
--                            customScreenSelected = false
--                            s.screen = normalizeResolution(it)
--                            s.extra("screenSize", s.screen)
--                        }
--                    }
--                    if (screenChoice == "Custom") {
--                        SettingsDivider()
--                        SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { value ->
--                            s.screen = value
--                            if (Regex("\\d{2,5}x\\d{2,5}").matches(value.trim())) s.extra("screenSize", normalizeResolution(value))
--                        }
--                    }
--                    catalog?.let { c ->
--                        if (s.renderer == "Vulkan") {
--                            SettingsDivider()
--                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
--                                s.rendererDriver = it
--                                s.saveRenderer()
--                            }
--                        }
--                        SettingsDivider()
--                        SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, s.installing, installDriver) {
--                            s.driverVersion = it; s.graphics("version", it)
--                        }
--                    }
--                    if (s.renderer == "Vulkan") {
--                        SettingsDivider()
--                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
--                            s.frameGenEngine = "wfg"
--                            s.extra("frameGenEngine", "wfg")
--                            s.frameGenEnabled = it
--                            s.extra("frameGen", if (it) "1" else "0")
--                        }
--                    }
--                }
--                SettingsCard {
--                    val shown = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
--                    SettingChoice(uiStr(R.string.dxwrapper), shown, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it); s.extra("dxwrapper", s.wrapper) }
--                    catalog?.let { c ->
--                        if (s.wrapper.contains("dxvk", true)) {
--                            val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
--                            SettingsDivider()
--                            SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, s.installing, "DXVK",
--                                { v -> installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) } }) { s.selectDxvkVersion(it) }
--                            SettingsDivider()
--                            SettingText(uiStr(R.string.frame_rate), s.frameRate) { s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" }) }
--                        }
--                        if (s.arm64) {
--                            SettingsDivider()
--                            SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, s.installing, "FEXCore",
--                                { v -> installRuntime("FEXCore", v) { installed -> s.fexVersion = installed; s.extra("fexcoreVersion", installed) } }) {
--                                s.fexVersion = it; s.extra("fexcoreVersion", it)
--                            }
--                        }
--                    }
--                    if (s.arm64) {
--                        SettingsDivider()
--                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it; s.extra("fexcorePreset", it) }
--                    }
--                }
--            }
-+            if (!showHidden) {
-+                // DX wrapper is fixed to DXVK+VKD3D and hidden
-+                androidx.compose.runtime.LaunchedEffect(Unit) {
-+                    if (!s.wrapper.equals("dxvk+vkd3d", true)) { s.wrapper = "dxvk+vkd3d"; s.extra("dxwrapper", s.wrapper) }
-+                }
-+                // Card 1: quality, Vulkan driver, DXVK version, frame rate
-+                SettingsCard {
-+                    var customScreenSelected by remember {
-+                        mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
-+                    }
-+                    val screenChoice = if (customScreenSelected) "Custom"
-+                    else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
-+                    SettingChoice(uiStr(R.string.screen_size), screenChoice, screenEntries) {
-+                        if (it.equals("Custom", true)) {
-+                            customScreenSelected = true
-+                        } else {
-+                            customScreenSelected = false
-+                            s.screen = normalizeResolution(it)
-+                            s.extra("screenSize", s.screen)
-+                        }
-+                    }
-+                    if (screenChoice == "Custom") {
-+                        SettingsDivider()
-+                        SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { value ->
-+                            s.screen = value
-+                            if (Regex("\\d{2,5}x\\d{2,5}").matches(value.trim())) s.extra("screenSize", normalizeResolution(value))
-+                        }
-+                    }
-+                    catalog?.let { c ->
-+                        SettingsDivider()
-+                        SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, s.installing, installDriver) {
-+                            s.driverVersion = it; s.graphics("version", it)
-+                        }
-+                        val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
-+                        SettingsDivider()
-+                        SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, s.installing, "DXVK",
-+                            { v -> installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) } }) { s.selectDxvkVersion(it) }
-+                        SettingsDivider()
-+                        SettingText(uiStr(R.string.frame_rate), s.frameRate) { s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" }) }
-+                    }
-+                }
-+                // Card 2: FEXCore version + preset on their own
-+                if (s.arm64) {
-+                    SettingsCard {
-+                        catalog?.let { c ->
-+                            SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, s.installing, "FEXCore",
-+                                { v -> installRuntime("FEXCore", v) { installed -> s.fexVersion = installed; s.extra("fexcoreVersion", installed) } }) {
-+                                s.fexVersion = it; s.extra("fexcoreVersion", it)
-+                            }
-+                            SettingsDivider()
-+                        }
-+                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it; s.extra("fexcorePreset", it) }
-+                    }
-+                }
-+                // Card 3: the rest. The build script moves Audio Driver + Disable internet in at the marker below.
-+                SettingsCard {
-+                    // YCF_REST_CARD
-+                    if (s.renderer == "Vulkan") {
-+                        SettingsDivider()
-+                        catalog?.let { c ->
-+                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
-+                                s.rendererDriver = it
-+                                s.saveRenderer()
-+                            }
-+                            SettingsDivider()
-+                        }
-+                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
-+                            s.frameGenEngine = "wfg"
-+                            s.extra("frameGenEngine", "wfg")
-+                            s.frameGenEnabled = it
-+                            s.extra("frameGen", if (it) "1" else "0")
-+                        }
-+                    }
-+                }
-+            }
--            ShortcutGameSavesCard(s, context)
-+            if (showHidden) ShortcutGameSavesCard(s, context)
-         }
-@@ -1470,4 +1466,4 @@ private fun ShortcutCategoryV2(
-             if (showHidden) SettingsCard { com.winlator.cmod.components.WindowsComponentsEntry(s.container) }
--            SettingsCard {
-+            if (showHidden) SettingsCard {
-                 SettingChoice(uiStr(R.string.vkbasalt_sharpness_effects), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
-                     s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
-@@ -1475,5 +1471,5 @@ private fun ShortcutCategoryV2(
-                     SettingsDivider()
-                 }
--                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
-+                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
-             }
-             if (showHidden) com.winlator.cmod.ui.settings.CodecsSettings(s.builtinDecoder, s.softwareDecoding,
-diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
---- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
-+++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
-@@ -855,72 +855,75 @@ private fun ContainerCategoryV2(
-                 SettingsDivider()
-                 SettingChoice(uiStr(R.string.mouse_warp_override), s.mouseWarp, listOf("disable", "enable", "force")) { s.mouseWarp = it }
-             }
--            if (!showHidden) {
--                SettingsCard {
--                    var customScreenSelected by remember {
--                        mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
--                    }
--                    val shownScreen = if (customScreenSelected) "Custom"
--                    else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
--                    SettingChoice(uiStr(R.string.screen_size), shownScreen, screenEntries) {
--                        if (it.equals("Custom", true)) {
--                            customScreenSelected = true
--                        } else {
--                            customScreenSelected = false
--                            s.screen = normalizeResolution(it)
--                        }
--                    }
--                    if (shownScreen == "Custom") {
--                        SettingsDivider()
--                        SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { s.screen = it }
--                    }
--                    catalog?.let { c ->
--                        if (s.renderer == "Vulkan") {
--                            SettingsDivider()
--                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
--                                s.rendererDriver = it
--                            }
--                        }
--                        SettingsDivider()
--                        SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, installing, installDriver) {
--                            s.driverVersion = it
--                            s.graphics("version", it)
--                        }
--                    }
--                    if (s.renderer == "Vulkan") {
--                        SettingsDivider()
--                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
--                            s.frameGenEngine = "wfg"
--                            s.frameGenEnabled = it
--                        }
--                    }
--                }
--                SettingsCard {
--                    val shownWrapper = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
--                    SettingChoice(uiStr(R.string.dxwrapper), shownWrapper, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it) }
--                    catalog?.let { c ->
--                        if (s.wrapper.contains("dxvk", true)) {
--                            val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
--                            SettingsDivider()
--                            SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
--                                installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
--                            }) { s.selectDxvkVersion(it) }
--                            SettingsDivider()
--                            SettingText(uiStr(R.string.frame_rate), s.frameRate) {
--                                s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
--                            }
--                        }
--                        if (arm64) {
--                            SettingsDivider()
--                            SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, installing, "FEXCore", { v ->
--                                installRuntime("FEXCore", v) { installed -> s.fexVersion = installed }
--                            }) { s.fexVersion = it }
--                        }
--                    }
--                    if (arm64) {
--                        SettingsDivider()
--                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it }
--                    }
--                }
--            }
-+            if (!showHidden) {
-+                // DX wrapper is fixed to DXVK+VKD3D and hidden
-+                androidx.compose.runtime.LaunchedEffect(Unit) {
-+                    if (!s.wrapper.equals("dxvk+vkd3d", true)) s.wrapper = "dxvk+vkd3d"
-+                }
-+                // Card 1: quality, Vulkan driver, DXVK version, frame rate
-+                SettingsCard {
-+                    var customScreenSelected by remember {
-+                        mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
-+                    }
-+                    val shownScreen = if (customScreenSelected) "Custom"
-+                    else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
-+                    SettingChoice(uiStr(R.string.screen_size), shownScreen, screenEntries) {
-+                        if (it.equals("Custom", true)) {
-+                            customScreenSelected = true
-+                        } else {
-+                            customScreenSelected = false
-+                            s.screen = normalizeResolution(it)
-+                        }
-+                    }
-+                    if (shownScreen == "Custom") {
-+                        SettingsDivider()
-+                        SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { s.screen = it }
-+                    }
-+                    catalog?.let { c ->
-+                        SettingsDivider()
-+                        SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, installing, installDriver) {
-+                            s.driverVersion = it
-+                            s.graphics("version", it)
-+                        }
-+                        val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
-+                        SettingsDivider()
-+                        SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
-+                            installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
-+                        }) { s.selectDxvkVersion(it) }
-+                        SettingsDivider()
-+                        SettingText(uiStr(R.string.frame_rate), s.frameRate) {
-+                            s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
-+                        }
-+                    }
-+                }
-+                // Card 2: FEXCore version + preset on their own
-+                if (arm64) {
-+                    SettingsCard {
-+                        catalog?.let { c ->
-+                            SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, installing, "FEXCore", { v ->
-+                                installRuntime("FEXCore", v) { installed -> s.fexVersion = installed }
-+                            }) { s.fexVersion = it }
-+                            SettingsDivider()
-+                        }
-+                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it }
-+                    }
-+                }
-+                // Card 3: the rest. The build script moves Audio Driver in at the marker below.
-+                SettingsCard {
-+                    // YCF_REST_CARD
-+                    if (s.renderer == "Vulkan") {
-+                        SettingsDivider()
-+                        catalog?.let { c ->
-+                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
-+                                s.rendererDriver = it
-+                            }
-+                            SettingsDivider()
-+                        }
-+                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
-+                            s.frameGenEngine = "wfg"
-+                            s.frameGenEnabled = it
-+                        }
-+                    }
-+                }
-+            }
-         }
-@@ -1203,5 +1206,5 @@ private fun ContainerCategoryV2(
-                 }
--                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu64) { index, checked -> s.cpu64[index] = checked }
-+                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity), s.cpu64) { index, checked -> s.cpu64[index] = checked }
-                 SettingsDivider()
--                CpuSelectorRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
-+                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity_32_bit_apps), s.cpu32) { index, checked -> s.cpu32[index] = checked }
-             }
-@@ -250,5 +253,5 @@ class ContainerEditorStateV2(
-     var fexVersion by mutableStateOf(editing?.fexCoreVersion ?: DefaultVersion.FEXCORE)
-     var boxVersion by mutableStateOf(editing?.box64Version ?: DefaultVersion.BOX64)
--    var fexPreset by mutableStateOf(editing?.fexCorePreset ?: FEXCorePreset.EXTREME)
-+    var fexPreset by mutableStateOf(editing?.fexCorePreset ?: "xtream-plus")
-     var boxPreset by mutableStateOf(editing?.box64Preset ?: Box64Preset.COMPATIBILITY)
- 
-diff --git a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
---- a/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
-+++ b/app/src/main/java/com/winlator/cmod/ui/ModernSidebarHost.kt
-@@ -76,5 +76,5 @@ class ModernSidebarController internal constructor(internal val activity: XServerDisplayActivity)
-         if (drawerBaseWidth <= 0) return // match_parent / wrap_content: leave the layout alone
-         val target = if (panel == R.id.LLSubTaskManager)
--            maxOf(drawerBaseWidth, (activity.resources.displayMetrics.widthPixels * 0.5f).toInt())
-+            maxOf(drawerBaseWidth, (activity.resources.displayMetrics.widthPixels * 0.34f).toInt())
-         else drawerBaseWidth
-         if (lp.width != target) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt b/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
 new file mode 100644
-index 0000000..2222222
+index 0000000..3552c0d
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
 @@ -0,0 +1,89 @@
@@ -720,52 +904,138 @@ index 0000000..2222222
 +        TextButton(onClick = { picker.launch("image/*") }) { Text("Choose") }
 +    }
 +}
-diff --git a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
-index b43d758..189d7d5 100644
---- a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
-+++ b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
-@@ -27,6 +27,9 @@ import java.util.Iterator;
- import java.util.Locale;
- 
- public class FEXCorePresetManager {
-+    // YCF: built-in preset "xtream plus" (default for new containers).
-+    public static final String XTREAM_PLUS_ID = "xtream-plus";
-+
-     public static EnvVars getEnvVars(Context context, String id) {
-         EnvVars envVars = new EnvVars();
- 
-@@ -68,6 +71,23 @@ public class FEXCorePresetManager {
-             envVars.putAll(getEnvVars(context, FEXCorePreset.PERFORMANCE));
-             envVars.put("FEX_SMCCHECKS", "none");
+diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+index 2990773..359b0a9 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+@@ -1038,13 +1038,6 @@ private fun ShortcutCategoryV2(
+                     onOptionsConfirmed = s::setAudioOptions
+                 )
+                 SettingsDivider()
+-                SettingToggle(uiStr(R.string.ui_fullscreen_stretched), s.fullscreen) {
+-                    s.fullscreen = it; s.extra("fullscreenStretched", if (it) "1" else null)
+-                }
+-                SettingsDivider()
+-                SettingToggle("Disable internet", s.disableInternet) {
+-                    s.disableInternet = it; s.extra("disableInternet", if (it) "1" else null)
+-                }
+             }
+             if (showHidden) SettingsCard {
+                 val hudEntries = listOf("Off", "Classic", "Modern")
+@@ -1068,6 +1061,11 @@ private fun ShortcutCategoryV2(
+                 }
+             }
+             if (!showHidden) {
++                // DX wrapper is fixed to DXVK+VKD3D and hidden
++                androidx.compose.runtime.LaunchedEffect(Unit) {
++                    if (!s.wrapper.equals("dxvk+vkd3d", true)) { s.wrapper = "dxvk+vkd3d"; s.extra("dxwrapper", s.wrapper) }
++                }
++                // Card 1: quality, Vulkan driver, DXVK version, frame rate
+                 SettingsCard {
+                     var customScreenSelected by remember {
+                         mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
+@@ -1091,55 +1089,53 @@ private fun ShortcutCategoryV2(
+                         }
+                     }
+                     catalog?.let { c ->
+-                        if (s.renderer == "Vulkan") {
+-                            SettingsDivider()
+-                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
+-                                s.rendererDriver = it
+-                                s.saveRenderer()
+-                            }
+-                        }
+                         SettingsDivider()
+                         SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, s.installing, installDriver) {
+                             s.driverVersion = it; s.graphics("version", it)
+                         }
+-                    }
+-                    if (s.renderer == "Vulkan") {
++                        val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
+                         SettingsDivider()
+-                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
+-                            s.frameGenEngine = "wfg"
+-                            s.extra("frameGenEngine", "wfg")
+-                            s.frameGenEnabled = it
+-                            s.extra("frameGen", if (it) "1" else "0")
+-                        }
++                        SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, s.installing, "DXVK",
++                            { v -> installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) } }) { s.selectDxvkVersion(it) }
++                        SettingsDivider()
++                        SettingText(uiStr(R.string.frame_rate), s.frameRate) { s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" }) }
+                     }
+                 }
+-                SettingsCard {
+-                    val shown = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
+-                    SettingChoice(uiStr(R.string.dxwrapper), shown, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it); s.extra("dxwrapper", s.wrapper) }
+-                    catalog?.let { c ->
+-                        if (s.wrapper.contains("dxvk", true)) {
+-                            val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
+-                            SettingsDivider()
+-                            SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, s.installing, "DXVK",
+-                                { v -> installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) } }) { s.selectDxvkVersion(it) }
+-                            SettingsDivider()
+-                            SettingText(uiStr(R.string.frame_rate), s.frameRate) { s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" }) }
+-                        }
+-                        if (s.arm64) {
+-                            SettingsDivider()
++                // Card 2: FEXCore version + preset on their own
++                if (s.arm64) {
++                    SettingsCard {
++                        catalog?.let { c ->
+                             SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, s.installing, "FEXCore",
+                                 { v -> installRuntime("FEXCore", v) { installed -> s.fexVersion = installed; s.extra("fexcoreVersion", installed) } }) {
+                                 s.fexVersion = it; s.extra("fexcoreVersion", it)
+                             }
++                            SettingsDivider()
+                         }
++                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it; s.extra("fexcorePreset", it) }
+                     }
+-                    if (s.arm64) {
++                }
++                // Card 3: the rest. The build script moves Audio Driver + Disable internet in at the marker below.
++                SettingsCard {
++                    // YCF_REST_CARD
++                    if (s.renderer == "Vulkan") {
+                         SettingsDivider()
+-                        SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it; s.extra("fexcorePreset", it) }
++                        catalog?.let { c ->
++                            SettingMappedChoice(uiStr(R.string.ui_renderer_driver), s.rendererDriver, c.rendererDrivers) {
++                                s.rendererDriver = it
++                                s.saveRenderer()
++                            }
++                            SettingsDivider()
++                        }
++                        SettingToggle(uiStr(R.string.ui_enable_wfg_frame_generation), s.frameGenEnabled) {
++                            s.frameGenEngine = "wfg"
++                            s.extra("frameGenEngine", "wfg")
++                            s.frameGenEnabled = it
++                            s.extra("frameGen", if (it) "1" else "0")
++                        }
+                     }
+                 }
+             }
+-            ShortcutGameSavesCard(s, context)
++            if (showHidden) ShortcutGameSavesCard(s, context)
          }
-+        else if (id.equals(XTREAM_PLUS_ID)) {
-+            envVars.put("FEX_SMALLTSCSCALE", "1");
-+            envVars.put("FEX_MONOHACKS", "0");
-+            envVars.put("FEX_HOSTFEATURES", "off");
-+            envVars.put("FEX_HALFBARRIERTSOENABLED", "0");
-+            envVars.put("FEX_MEMCPYSETTSOENABLED", "0");
-+            envVars.put("FEX_TSOENABLED", "0");
-+            envVars.put("FEX_VECTORTSOENABLED", "0");
-+            envVars.put("FEX_DISABLEL2CACHE", "0");
-+            envVars.put("FEX_MULTIBLOCK", "1");
-+            envVars.put("FEX_X87REDUCEDPRECISION", "1");
-+            envVars.put("FEX_VOLATILEMETADATA", "1");
-+            envVars.put("FEX_HIDEHYPERVISORBIT", "0");
-+            envVars.put("FEX_SMCCHECKS", "none");
-+            envVars.put("FEX_DYNAMICL1CACHE", "0");
-+            envVars.put("FEX_MAXINST", "5000");
-+        }
-         else if (id.startsWith(FEXCorePreset.CUSTOM)) {
-             for (String[] preset : customPresetsIterator(context)) {
-                 if (preset[0].equals(id)) {
-@@ -87,6 +107,7 @@ public class FEXCorePresetManager {
-         presets.add(new FEXCorePreset(FEXCorePreset.INTERMEDIATE, context.getString(R.string.intermediate)));
-         presets.add(new FEXCorePreset(FEXCorePreset.PERFORMANCE, context.getString(R.string.performance)));
-         presets.add(new FEXCorePreset(FEXCorePreset.EXTREME, context.getString(R.string.extreme)));
-+        presets.add(new FEXCorePreset(XTREAM_PLUS_ID, "xtream plus"));
-         for (String[] preset : customPresetsIterator(context)) presets.add(new FEXCorePreset(preset[0], preset[1]));
-         return presets;
-     }
+ 
+         "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+@@ -1461,13 +1457,13 @@ private fun ShortcutCategoryV2(
+                     SettingToggle(uiStr(R.string.ui_sync_cpu_topology), s.syncCpu) { s.syncCpu = it; s.saveCpu() }
+                     SettingsDivider()
+                 }
+-                CpuSelectorRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
++                com.winlator.cmod.ui.settings.YcfCpuRow(uiStr(R.string.processor_affinity), s.cpu) { index, checked -> s.cpu[index] = checked; s.saveCpu() }
+             }
+             if (showHidden) com.winlator.cmod.ui.settings.CodecsSettings(s.builtinDecoder, s.softwareDecoding,
+                 { s.builtinDecoder = it; s.extra("builtinDecoder", it) },
+                 { s.softwareDecoding = it; s.extra("softwareDecoding", if (it) "1" else "0") })
+             if (showHidden) SettingsCard { com.winlator.cmod.components.WindowsComponentsEntry(s.container) }
+-            SettingsCard {
++            if (showHidden) SettingsCard {
+                 SettingChoice(uiStr(R.string.vkbasalt_sharpness_effects), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
+                     s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
+                 }
 diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 index 0e3d5ed..1d46e6c 100644
 --- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
@@ -947,225 +1217,3 @@ index 64cdcf6..1c0ae3b 100644
          android:src="@drawable/ui_ic_more"
          app:tint="?attr/ingameSidebarOnSurfaceVariant" />
  
-diff --git a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt b/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
-index 937e027..0f35451 100644
---- a/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
-+++ b/app/src/main/java/com/winlator/cmod/ui/library/LibraryEnvironmentLabel.kt
-@@ -7,7 +7,8 @@ import com.winlator.cmod.core.WineInfo
- 
- // Reuse shortcut metadata from the loader; do not reopen and decode every shortcut again.
- internal fun resolveLibraryEnvironmentLabels(context: Context, items: List<LibraryItem>): List<LibraryItem> = runCatching {
--    if (items.none { it.wineVersion != null }) return items
-+    // YCF: keep the container name (set by the loader) instead of "Proton x.y · Renderer".
-+    if (true || items.none { it.wineVersion != null }) return items
-     val contents = ContentsManager(context).apply { syncContents() }
-     val runtimes = mutableMapOf<String, String>()
-     items.map { item ->
-diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
-index 8dbe250..4475a06 100644
---- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
-+++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
-@@ -36,8 +36,10 @@ public class ControlElement {
-     public static final float TRACKPAD_MAX_SPEED = 20.0f;
-     public static final byte TRACKPAD_ACCELERATION_THRESHOLD = 4;
-     public static final short BUTTON_MIN_TIME_TO_KEEP_PRESSED = 300;
-+    // YCF: steering wheel (full lock in degrees)
-+    public static final float WHEEL_MAX_DEGREES = 120f;
-     public enum Type {
--        BUTTON, D_PAD, RANGE_BUTTON, STICK, TRACKPAD, DYNAMIC_STICK;
-+        BUTTON, D_PAD, RANGE_BUTTON, STICK, TRACKPAD, DYNAMIC_STICK, STEERING_WHEEL;
- 
-         public static String[] names() {
-             Type[] types = values();
-@@ -95,6 +97,8 @@ public class ControlElement {
-     private String customIconPath = null;
-     private Bitmap customIconBitmap = null;
-     private int currentPointerId = -1;
-+    private float wheelAngle = 0f;
-+    private float wheelTouchAngle = 0f;
-     private final Rect boundingBox = new Rect();
-     private boolean[] states = new boolean[4];
-     private boolean boundingBoxNeedsUpdate = true;
-@@ -115,7 +119,7 @@ public class ControlElement {
-         setBinding(Binding.NONE);
-         scroller = null;
- 
--        if (type == Type.STICK || type == Type.DYNAMIC_STICK) {
-+        if (type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
-             if (bindings.length < 4) setBindingCount(4);
-             bindings[0] = Binding.KEY_W;
-             bindings[1] = Binding.KEY_D;
-@@ -434,6 +438,7 @@ public class ControlElement {
-                 break;
-             }
-             case TRACKPAD:
-+            case STEERING_WHEEL:
-             case STICK: {
-                 halfWidth = snappingSize * 6;
-                 halfHeight = snappingSize * 6;
-@@ -906,6 +911,40 @@ public class ControlElement {
-                 break;
-             }
- 
-+            case STEERING_WHEEL: {
-+                float cx = boundingBox.centerX();
-+                float cy = boundingBox.centerY();
-+                float outer = Math.min(boundingBox.width(), boundingBox.height()) * 0.5f;
-+                float rim = Math.max(3f, outer * 0.16f);
-+                float spoke = Math.max(2f, outer * 0.10f);
-+
-+                setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, active ? 140 : 96), 0);
-+                canvas.drawCircle(cx, cy, outer, paint);
-+
-+                canvas.save();
-+                canvas.rotate(wheelAngle, cx, cy);
-+                int ringColor = currentPointerId != -1
-+                        ? withStickFeedbackAlpha(getThemeColor(), 235) : withAlpha(getThemeColor(), active ? 235 : 190);
-+                setupPaint(paint, Paint.Style.STROKE, ringColor, rim);
-+                canvas.drawCircle(cx, cy, outer - rim * 0.5f, paint);
-+
-+                float spokeLen = outer - rim;
-+                setupPaint(paint, Paint.Style.STROKE, withAlpha(getThemeColor(), 200), spoke);
-+                canvas.drawLine(cx - spokeLen, cy, cx + spokeLen, cy, paint);
-+                canvas.drawLine(cx, cy, cx, cy + spokeLen, paint);
-+
-+                setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, 235), 0);
-+                canvas.drawCircle(cx, cy, outer * 0.20f, paint);
-+                setupPaint(paint, Paint.Style.STROKE, ringColor, Math.max(2f, spoke * 0.6f));
-+                canvas.drawCircle(cx, cy, outer * 0.20f, paint);
-+
-+                // marker at the top of the rim, so the rotation is visible
-+                setupPaint(paint, Paint.Style.FILL, 0xffffffff, 0);
-+                canvas.drawRect(cx - spoke * 0.6f, cy - outer, cx + spoke * 0.6f, cy - outer + rim + 2f, paint);
-+                canvas.restore();
-+                break;
-+            }
-+
-             case TRACKPAD: {
-                 
-                 float radius = boundingBox.height() * 0.18f;
-@@ -974,7 +1013,7 @@ public class ControlElement {
- 
-             elementJSONObject.put("bindings", bindingsJSONArray);
-             elementJSONObject.put("scale", Float.valueOf(scale));
--            if ((type == Type.STICK || type == Type.DYNAMIC_STICK) && deadZone != STICK_DEAD_ZONE)
-+            if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) && deadZone != STICK_DEAD_ZONE)
-                 elementJSONObject.put("deadZone", deadZone);
-             if (type == Type.DYNAMIC_STICK) {
-                 elementJSONObject.put("areaWidthRatio", areaWidthRatio);
-@@ -1052,6 +1091,10 @@ public class ControlElement {
-                     dynamicThumbY = y;
-                     invalidateSelf();
-                 }
-+                if (type == Type.STEERING_WHEEL) {
-+                    wheelAngle = 0f;
-+                    wheelTouchAngle = wheelTouchAngleAt(x, y);
-+                }
-                 return handleTouchMove(pointerId, x, y);
-             }
-         }
-@@ -1066,12 +1109,18 @@ public class ControlElement {
-                getBindingAt(3) == Binding.GAMEPAD_DPAD_LEFT;
-     }
- 
-+    // Angle (degrees) of a touch point around the wheel centre.
-+    private float wheelTouchAngleAt(float x, float y) {
-+        Rect box = getBoundingBox();
-+        return (float)Math.toDegrees(Math.atan2(y - box.centerY(), x - box.centerX()));
-+    }
-+
-     public boolean handleTouchMove(int pointerId, float x, float y) {
-         if (pointerId == currentPointerId && type == Type.BUTTON && mouseMoveMode) {
-             inputControlsView.getTouchpadView().mouseMove(x, y, MotionEvent.ACTION_MOVE);
-             return true;
-         }
--        else if (pointerId == currentPointerId && (type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK)) {
-+        else if (pointerId == currentPointerId && (type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL)) {
-             float deltaX, deltaY;
-             Rect boundingBox = getBoundingBox();
-             float radius = boundingBox.width() * 0.5f;
-@@ -1083,6 +1132,21 @@ public class ControlElement {
-                 deltaY = deltaPoint[1];
-                 currentPosition.set(x, y);
-             }
-+            else if (type == Type.STEERING_WHEEL) {
-+                // The wheel follows the finger: rotate by the angle the finger travelled around the centre.
-+                float dx = x - boundingBox.centerX();
-+                float dy = y - boundingBox.centerY();
-+                if (dx * dx + dy * dy > radius * radius * 0.0144f) {
-+                    float angle = wheelTouchAngleAt(x, y);
-+                    float diff = angle - wheelTouchAngle;
-+                    while (diff > 180f) diff -= 360f;
-+                    while (diff < -180f) diff += 360f;
-+                    wheelAngle = Mathf.clamp(wheelAngle + diff, -WHEEL_MAX_DEGREES, WHEEL_MAX_DEGREES);
-+                    wheelTouchAngle = angle;
-+                }
-+                deltaX = Mathf.clamp(wheelAngle / WHEEL_MAX_DEGREES, -1, 1);
-+                deltaY = 0f;
-+            }
-             else {
-                 float offsetX;
-                 float offsetY;
-@@ -1108,7 +1172,7 @@ public class ControlElement {
-                 deltaY = Mathf.clamp(offsetY / radius, -1, 1);
-             }
- 
--            if (type == Type.STICK || type == Type.DYNAMIC_STICK) {
-+            if (type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
-                 if (currentPosition == null) currentPosition = new PointF();
-                 float visualX = type == Type.DYNAMIC_STICK ? currentPosition.x + deltaX * radius
-                         : boundingBox.left + deltaX * radius + radius;
-@@ -1173,7 +1237,7 @@ public class ControlElement {
-                         this.states[i] = state;
-                     }
-                 }
--                if (redraw && type == Type.STICK) invalidateSelf();
-+                if (redraw && (type == Type.STICK || type == Type.STEERING_WHEEL)) invalidateSelf();
-                 return true;
-             }
-             else if (type == Type.TRACKPAD) {
-@@ -1323,12 +1387,12 @@ public class ControlElement {
-                     invalidateSelf();
-                 }
-             }
--            else if (type == Type.RANGE_BUTTON || type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK) {
-+            else if (type == Type.RANGE_BUTTON || type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
-                 
-                 
-                 
-                 
--                if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.TRACKPAD) && getBindingAt(0).isGamepad()) {
-+                if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.TRACKPAD || type == Type.STEERING_WHEEL) && getBindingAt(0).isGamepad()) {
-                     inputControlsView.handleStickInput(getBindingAt(0), 0f, 0f);
-                     for (byte i = 0; i < states.length; i++) states[i] = false;
-                 }
-@@ -1351,6 +1415,7 @@ public class ControlElement {
-                 }
- 
-                 if (currentPosition != null) currentPosition = null;
-+                if (type == Type.STEERING_WHEEL) wheelAngle = 0f;
-                 if (type == Type.DYNAMIC_STICK) {
-                     dynamicThumbX = 0;
-                     dynamicThumbY = 0;
-diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
-index 20324f0..bdd09da 100644
---- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
-+++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
-@@ -310,7 +310,7 @@ private fun ElementFields(
-         }
-     }
-     Percent(stringResource(R.string.scale), element.scale, 5, { element.scale = it; canvas.invalidate() }, save, 0.3f..4f)
--    if (type == ControlElement.Type.STICK || type == ControlElement.Type.DYNAMIC_STICK) {
-+    if (type == ControlElement.Type.STICK || type == ControlElement.Type.DYNAMIC_STICK || type == ControlElement.Type.STEERING_WHEEL) {
-         var deadZone by remember(element) { mutableStateOf(element.deadZone) }
-         Column {
-             Text(uiStr(R.string.ui_dead_zone_1_s, (deadZone * 100).roundToInt()))
-@@ -366,7 +366,7 @@ private fun ElementFields(
-     }
-     val bindingLabels = when (type) {
-         ControlElement.Type.BUTTON -> listOf(R.string.binding, R.string.binding_secondary)
--        ControlElement.Type.D_PAD, ControlElement.Type.STICK, ControlElement.Type.DYNAMIC_STICK, ControlElement.Type.TRACKPAD ->
-+        ControlElement.Type.D_PAD, ControlElement.Type.STICK, ControlElement.Type.DYNAMIC_STICK, ControlElement.Type.TRACKPAD, ControlElement.Type.STEERING_WHEEL ->
-             listOf(R.string.binding_up, R.string.binding_right, R.string.binding_down, R.string.binding_left)
-         else -> emptyList()
-     }
