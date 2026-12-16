@@ -961,3 +961,211 @@ index 937e027..0f35451 100644
      val contents = ContentsManager(context).apply { syncContents() }
      val runtimes = mutableMapOf<String, String>()
      items.map { item ->
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
+index 8dbe250..4475a06 100644
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
++++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
+@@ -36,8 +36,10 @@ public class ControlElement {
+     public static final float TRACKPAD_MAX_SPEED = 20.0f;
+     public static final byte TRACKPAD_ACCELERATION_THRESHOLD = 4;
+     public static final short BUTTON_MIN_TIME_TO_KEEP_PRESSED = 300;
++    // YCF: steering wheel (full lock in degrees)
++    public static final float WHEEL_MAX_DEGREES = 120f;
+     public enum Type {
+-        BUTTON, D_PAD, RANGE_BUTTON, STICK, TRACKPAD, DYNAMIC_STICK;
++        BUTTON, D_PAD, RANGE_BUTTON, STICK, TRACKPAD, DYNAMIC_STICK, STEERING_WHEEL;
+ 
+         public static String[] names() {
+             Type[] types = values();
+@@ -95,6 +97,8 @@ public class ControlElement {
+     private String customIconPath = null;
+     private Bitmap customIconBitmap = null;
+     private int currentPointerId = -1;
++    private float wheelAngle = 0f;
++    private float wheelTouchAngle = 0f;
+     private final Rect boundingBox = new Rect();
+     private boolean[] states = new boolean[4];
+     private boolean boundingBoxNeedsUpdate = true;
+@@ -115,7 +119,7 @@ public class ControlElement {
+         setBinding(Binding.NONE);
+         scroller = null;
+ 
+-        if (type == Type.STICK || type == Type.DYNAMIC_STICK) {
++        if (type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
+             if (bindings.length < 4) setBindingCount(4);
+             bindings[0] = Binding.KEY_W;
+             bindings[1] = Binding.KEY_D;
+@@ -434,6 +438,7 @@ public class ControlElement {
+                 break;
+             }
+             case TRACKPAD:
++            case STEERING_WHEEL:
+             case STICK: {
+                 halfWidth = snappingSize * 6;
+                 halfHeight = snappingSize * 6;
+@@ -906,6 +911,40 @@ public class ControlElement {
+                 break;
+             }
+ 
++            case STEERING_WHEEL: {
++                float cx = boundingBox.centerX();
++                float cy = boundingBox.centerY();
++                float outer = Math.min(boundingBox.width(), boundingBox.height()) * 0.5f;
++                float rim = Math.max(3f, outer * 0.16f);
++                float spoke = Math.max(2f, outer * 0.10f);
++
++                setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, active ? 140 : 96), 0);
++                canvas.drawCircle(cx, cy, outer, paint);
++
++                canvas.save();
++                canvas.rotate(wheelAngle, cx, cy);
++                int ringColor = currentPointerId != -1
++                        ? withStickFeedbackAlpha(getThemeColor(), 235) : withAlpha(getThemeColor(), active ? 235 : 190);
++                setupPaint(paint, Paint.Style.STROKE, ringColor, rim);
++                canvas.drawCircle(cx, cy, outer - rim * 0.5f, paint);
++
++                float spokeLen = outer - rim;
++                setupPaint(paint, Paint.Style.STROKE, withAlpha(getThemeColor(), 200), spoke);
++                canvas.drawLine(cx - spokeLen, cy, cx + spokeLen, cy, paint);
++                canvas.drawLine(cx, cy, cx, cy + spokeLen, paint);
++
++                setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, 235), 0);
++                canvas.drawCircle(cx, cy, outer * 0.20f, paint);
++                setupPaint(paint, Paint.Style.STROKE, ringColor, Math.max(2f, spoke * 0.6f));
++                canvas.drawCircle(cx, cy, outer * 0.20f, paint);
++
++                // marker at the top of the rim, so the rotation is visible
++                setupPaint(paint, Paint.Style.FILL, 0xffffffff, 0);
++                canvas.drawRect(cx - spoke * 0.6f, cy - outer, cx + spoke * 0.6f, cy - outer + rim + 2f, paint);
++                canvas.restore();
++                break;
++            }
++
+             case TRACKPAD: {
+                 
+                 float radius = boundingBox.height() * 0.18f;
+@@ -974,7 +1013,7 @@ public class ControlElement {
+ 
+             elementJSONObject.put("bindings", bindingsJSONArray);
+             elementJSONObject.put("scale", Float.valueOf(scale));
+-            if ((type == Type.STICK || type == Type.DYNAMIC_STICK) && deadZone != STICK_DEAD_ZONE)
++            if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) && deadZone != STICK_DEAD_ZONE)
+                 elementJSONObject.put("deadZone", deadZone);
+             if (type == Type.DYNAMIC_STICK) {
+                 elementJSONObject.put("areaWidthRatio", areaWidthRatio);
+@@ -1052,6 +1091,10 @@ public class ControlElement {
+                     dynamicThumbY = y;
+                     invalidateSelf();
+                 }
++                if (type == Type.STEERING_WHEEL) {
++                    wheelAngle = 0f;
++                    wheelTouchAngle = wheelTouchAngleAt(x, y);
++                }
+                 return handleTouchMove(pointerId, x, y);
+             }
+         }
+@@ -1066,12 +1109,18 @@ public class ControlElement {
+                getBindingAt(3) == Binding.GAMEPAD_DPAD_LEFT;
+     }
+ 
++    // Angle (degrees) of a touch point around the wheel centre.
++    private float wheelTouchAngleAt(float x, float y) {
++        Rect box = getBoundingBox();
++        return (float)Math.toDegrees(Math.atan2(y - box.centerY(), x - box.centerX()));
++    }
++
+     public boolean handleTouchMove(int pointerId, float x, float y) {
+         if (pointerId == currentPointerId && type == Type.BUTTON && mouseMoveMode) {
+             inputControlsView.getTouchpadView().mouseMove(x, y, MotionEvent.ACTION_MOVE);
+             return true;
+         }
+-        else if (pointerId == currentPointerId && (type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK)) {
++        else if (pointerId == currentPointerId && (type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL)) {
+             float deltaX, deltaY;
+             Rect boundingBox = getBoundingBox();
+             float radius = boundingBox.width() * 0.5f;
+@@ -1083,6 +1132,21 @@ public class ControlElement {
+                 deltaY = deltaPoint[1];
+                 currentPosition.set(x, y);
+             }
++            else if (type == Type.STEERING_WHEEL) {
++                // The wheel follows the finger: rotate by the angle the finger travelled around the centre.
++                float dx = x - boundingBox.centerX();
++                float dy = y - boundingBox.centerY();
++                if (dx * dx + dy * dy > radius * radius * 0.0144f) {
++                    float angle = wheelTouchAngleAt(x, y);
++                    float diff = angle - wheelTouchAngle;
++                    while (diff > 180f) diff -= 360f;
++                    while (diff < -180f) diff += 360f;
++                    wheelAngle = Mathf.clamp(wheelAngle + diff, -WHEEL_MAX_DEGREES, WHEEL_MAX_DEGREES);
++                    wheelTouchAngle = angle;
++                }
++                deltaX = Mathf.clamp(wheelAngle / WHEEL_MAX_DEGREES, -1, 1);
++                deltaY = 0f;
++            }
+             else {
+                 float offsetX;
+                 float offsetY;
+@@ -1108,7 +1172,7 @@ public class ControlElement {
+                 deltaY = Mathf.clamp(offsetY / radius, -1, 1);
+             }
+ 
+-            if (type == Type.STICK || type == Type.DYNAMIC_STICK) {
++            if (type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
+                 if (currentPosition == null) currentPosition = new PointF();
+                 float visualX = type == Type.DYNAMIC_STICK ? currentPosition.x + deltaX * radius
+                         : boundingBox.left + deltaX * radius + radius;
+@@ -1173,7 +1237,7 @@ public class ControlElement {
+                         this.states[i] = state;
+                     }
+                 }
+-                if (redraw && type == Type.STICK) invalidateSelf();
++                if (redraw && (type == Type.STICK || type == Type.STEERING_WHEEL)) invalidateSelf();
+                 return true;
+             }
+             else if (type == Type.TRACKPAD) {
+@@ -1323,12 +1387,12 @@ public class ControlElement {
+                     invalidateSelf();
+                 }
+             }
+-            else if (type == Type.RANGE_BUTTON || type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK) {
++            else if (type == Type.RANGE_BUTTON || type == Type.D_PAD || type == Type.STICK || type == Type.TRACKPAD || type == Type.DYNAMIC_STICK || type == Type.STEERING_WHEEL) {
+                 
+                 
+                 
+                 
+-                if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.TRACKPAD) && getBindingAt(0).isGamepad()) {
++                if ((type == Type.STICK || type == Type.DYNAMIC_STICK || type == Type.TRACKPAD || type == Type.STEERING_WHEEL) && getBindingAt(0).isGamepad()) {
+                     inputControlsView.handleStickInput(getBindingAt(0), 0f, 0f);
+                     for (byte i = 0; i < states.length; i++) states[i] = false;
+                 }
+@@ -1351,6 +1415,7 @@ public class ControlElement {
+                 }
+ 
+                 if (currentPosition != null) currentPosition = null;
++                if (type == Type.STEERING_WHEEL) wheelAngle = 0f;
+                 if (type == Type.DYNAMIC_STICK) {
+                     dynamicThumbX = 0;
+                     dynamicThumbY = 0;
+diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
+index 20324f0..bdd09da 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
+@@ -310,7 +310,7 @@ private fun ElementFields(
+         }
+     }
+     Percent(stringResource(R.string.scale), element.scale, 5, { element.scale = it; canvas.invalidate() }, save, 0.3f..4f)
+-    if (type == ControlElement.Type.STICK || type == ControlElement.Type.DYNAMIC_STICK) {
++    if (type == ControlElement.Type.STICK || type == ControlElement.Type.DYNAMIC_STICK || type == ControlElement.Type.STEERING_WHEEL) {
+         var deadZone by remember(element) { mutableStateOf(element.deadZone) }
+         Column {
+             Text(uiStr(R.string.ui_dead_zone_1_s, (deadZone * 100).roundToInt()))
+@@ -366,7 +366,7 @@ private fun ElementFields(
+     }
+     val bindingLabels = when (type) {
+         ControlElement.Type.BUTTON -> listOf(R.string.binding, R.string.binding_secondary)
+-        ControlElement.Type.D_PAD, ControlElement.Type.STICK, ControlElement.Type.DYNAMIC_STICK, ControlElement.Type.TRACKPAD ->
++        ControlElement.Type.D_PAD, ControlElement.Type.STICK, ControlElement.Type.DYNAMIC_STICK, ControlElement.Type.TRACKPAD, ControlElement.Type.STEERING_WHEEL ->
+             listOf(R.string.binding_up, R.string.binding_right, R.string.binding_down, R.string.binding_left)
+         else -> emptyList()
+     }
