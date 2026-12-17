@@ -45,7 +45,7 @@ index b43d758..189d7d5 100644
          return presets;
      }
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
-index 8dbe250..90c3583 100644
+index 8dbe250..7c7a544 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 @@ -36,8 +36,11 @@ public class ControlElement {
@@ -53,7 +53,7 @@ index 8dbe250..90c3583 100644
      public static final byte TRACKPAD_ACCELERATION_THRESHOLD = 4;
      public static final short BUTTON_MIN_TIME_TO_KEEP_PRESSED = 300;
 +    // YCF: steering wheel (full lock in degrees)
-+    public static final float WHEEL_MAX_DEGREES = 120f;
++    public static final int WHEEL_LOCK_DEFAULT = 540; // total lock-to-lock rotation in degrees
 +    public static final int WHEEL_STYLE_COUNT = 5;
      public enum Type {
 -        BUTTON, D_PAD, RANGE_BUTTON, STICK, TRACKPAD, DYNAMIC_STICK;
@@ -61,7 +61,7 @@ index 8dbe250..90c3583 100644
  
          public static String[] names() {
              Type[] types = values();
-@@ -95,6 +98,10 @@ public class ControlElement {
+@@ -95,6 +98,11 @@ public class ControlElement {
      private String customIconPath = null;
      private Bitmap customIconBitmap = null;
      private int currentPointerId = -1;
@@ -69,10 +69,11 @@ index 8dbe250..90c3583 100644
 +    private float wheelTouchAngle = 0f;
 +    private int wheelStyle = 0;
 +    private boolean wheelAutoCenter = true;
++    private int wheelLock = WHEEL_LOCK_DEFAULT;
      private final Rect boundingBox = new Rect();
      private boolean[] states = new boolean[4];
      private boolean boundingBoxNeedsUpdate = true;
-@@ -115,7 +122,7 @@ public class ControlElement {
+@@ -115,7 +123,7 @@ public class ControlElement {
          setBinding(Binding.NONE);
          scroller = null;
  
@@ -81,7 +82,7 @@ index 8dbe250..90c3583 100644
              if (bindings.length < 4) setBindingCount(4);
              bindings[0] = Binding.KEY_W;
              bindings[1] = Binding.KEY_D;
-@@ -303,6 +310,16 @@ public class ControlElement {
+@@ -303,6 +311,19 @@ public class ControlElement {
          this.deadZone = Math.max(0f, Math.min(0.5f, deadZone));
      }
  
@@ -92,13 +93,16 @@ index 8dbe250..90c3583 100644
 +    }
 +
 +    // true: the wheel returns to straight when released; false: it stays turned until the user turns it back
++    public int getWheelLock() { return wheelLock; }
++    public void setWheelLock(int value) { wheelLock = Math.max(90, Math.min(1800, value)); }
++
 +    public boolean isWheelAutoCenter() { return wheelAutoCenter; }
 +    public void setWheelAutoCenter(boolean value) { wheelAutoCenter = value; }
 +
      public float getAreaWidthRatio() { return areaWidthRatio; }
      public void setAreaWidthRatio(float value) {
          if (Float.isNaN(value) || Float.isInfinite(value)) return;
-@@ -434,6 +451,7 @@ public class ControlElement {
+@@ -434,6 +455,7 @@ public class ControlElement {
                  break;
              }
              case TRACKPAD:
@@ -106,7 +110,7 @@ index 8dbe250..90c3583 100644
              case STICK: {
                  halfWidth = snappingSize * 6;
                  halfHeight = snappingSize * 6;
-@@ -906,6 +924,91 @@ public class ControlElement {
+@@ -906,6 +928,91 @@ public class ControlElement {
                  break;
              }
  
@@ -198,7 +202,7 @@ index 8dbe250..90c3583 100644
              case TRACKPAD: {
                  
                  float radius = boundingBox.height() * 0.18f;
-@@ -974,8 +1077,12 @@ public class ControlElement {
+@@ -974,8 +1081,13 @@ public class ControlElement {
  
              elementJSONObject.put("bindings", bindingsJSONArray);
              elementJSONObject.put("scale", Float.valueOf(scale));
@@ -208,11 +212,12 @@ index 8dbe250..90c3583 100644
 +            if (type == Type.STEERING_WHEEL) {
 +                if (wheelStyle != 0) elementJSONObject.put("wheelStyle", wheelStyle);
 +                if (!wheelAutoCenter) elementJSONObject.put("wheelAutoCenter", false);
++                if (wheelLock != WHEEL_LOCK_DEFAULT) elementJSONObject.put("wheelLock", wheelLock);
 +            }
              if (type == Type.DYNAMIC_STICK) {
                  elementJSONObject.put("areaWidthRatio", areaWidthRatio);
                  elementJSONObject.put("areaHeightRatio", areaHeightRatio);
-@@ -1052,6 +1159,10 @@ public class ControlElement {
+@@ -1052,6 +1164,10 @@ public class ControlElement {
                      dynamicThumbY = y;
                      invalidateSelf();
                  }
@@ -223,7 +228,7 @@ index 8dbe250..90c3583 100644
                  return handleTouchMove(pointerId, x, y);
              }
          }
-@@ -1066,12 +1177,18 @@ public class ControlElement {
+@@ -1066,12 +1182,18 @@ public class ControlElement {
                 getBindingAt(3) == Binding.GAMEPAD_DPAD_LEFT;
      }
  
@@ -243,7 +248,7 @@ index 8dbe250..90c3583 100644
              float deltaX, deltaY;
              Rect boundingBox = getBoundingBox();
              float radius = boundingBox.width() * 0.5f;
-@@ -1083,6 +1200,21 @@ public class ControlElement {
+@@ -1083,6 +1205,22 @@ public class ControlElement {
                  deltaY = deltaPoint[1];
                  currentPosition.set(x, y);
              }
@@ -256,16 +261,17 @@ index 8dbe250..90c3583 100644
 +                    float diff = angle - wheelTouchAngle;
 +                    while (diff > 180f) diff -= 360f;
 +                    while (diff < -180f) diff += 360f;
-+                    wheelAngle = Mathf.clamp(wheelAngle + diff, -WHEEL_MAX_DEGREES, WHEEL_MAX_DEGREES);
++                    float maxAngle = wheelLock * 0.5f;
++                    wheelAngle = Mathf.clamp(wheelAngle + diff, -maxAngle, maxAngle);
 +                    wheelTouchAngle = angle;
 +                }
-+                deltaX = Mathf.clamp(wheelAngle / WHEEL_MAX_DEGREES, -1, 1);
++                deltaX = Mathf.clamp(wheelAngle / (wheelLock * 0.5f), -1, 1);
 +                deltaY = 0f;
 +            }
              else {
                  float offsetX;
                  float offsetY;
-@@ -1108,7 +1240,7 @@ public class ControlElement {
+@@ -1108,7 +1246,7 @@ public class ControlElement {
                  deltaY = Mathf.clamp(offsetY / radius, -1, 1);
              }
  
@@ -274,7 +280,7 @@ index 8dbe250..90c3583 100644
                  if (currentPosition == null) currentPosition = new PointF();
                  float visualX = type == Type.DYNAMIC_STICK ? currentPosition.x + deltaX * radius
                          : boundingBox.left + deltaX * radius + radius;
-@@ -1173,7 +1305,7 @@ public class ControlElement {
+@@ -1173,7 +1311,7 @@ public class ControlElement {
                          this.states[i] = state;
                      }
                  }
@@ -283,7 +289,7 @@ index 8dbe250..90c3583 100644
                  return true;
              }
              else if (type == Type.TRACKPAD) {
-@@ -1323,12 +1455,15 @@ public class ControlElement {
+@@ -1323,12 +1461,15 @@ public class ControlElement {
                      invalidateSelf();
                  }
              }
@@ -301,7 +307,7 @@ index 8dbe250..90c3583 100644
                      inputControlsView.handleStickInput(getBindingAt(0), 0f, 0f);
                      for (byte i = 0; i < states.length; i++) states[i] = false;
                  }
-@@ -1351,6 +1486,7 @@ public class ControlElement {
+@@ -1351,6 +1492,7 @@ public class ControlElement {
                  }
  
                  if (currentPosition != null) currentPosition = null;
@@ -310,10 +316,10 @@ index 8dbe250..90c3583 100644
                      dynamicThumbX = 0;
                      dynamicThumbY = 0;
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
-index add7dd3..437cf47 100644
+index add7dd3..e88dded 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
-@@ -225,8 +225,15 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
+@@ -225,8 +225,17 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
                  element.setY((int)(elementJSONObject.getDouble("y") * inputControlsView.getMaxHeight()));
                  element.setScale((float)elementJSONObject.getDouble("scale"));
                  if ((element.getType() == ControlElement.Type.STICK ||
@@ -324,6 +330,8 @@ index add7dd3..437cf47 100644
 +                if (element.getType() == ControlElement.Type.STEERING_WHEEL) {
 +                    if (elementJSONObject.has("wheelStyle"))
 +                        element.setWheelStyle(elementJSONObject.getInt("wheelStyle"));
++                    if (elementJSONObject.has("wheelLock"))
++                        element.setWheelLock(elementJSONObject.getInt("wheelLock"));
 +                    if (elementJSONObject.has("wheelAutoCenter"))
 +                        element.setWheelAutoCenter(elementJSONObject.getBoolean("wheelAutoCenter"));
 +                }
@@ -531,7 +539,7 @@ index ba9a61a..3040356 100644
              handleDriveCSelection();
          } else if (DRIVE_ID_Z.equals(id)) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
-index 20324f0..882dc16 100644
+index 20324f0..69e75f4 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
 @@ -310,7 +310,7 @@ private fun ElementFields(
@@ -543,7 +551,7 @@ index 20324f0..882dc16 100644
          var deadZone by remember(element) { mutableStateOf(element.deadZone) }
          Column {
              Text(uiStr(R.string.ui_dead_zone_1_s, (deadZone * 100).roundToInt()))
-@@ -325,6 +325,23 @@ private fun ElementFields(
+@@ -325,6 +325,28 @@ private fun ElementFields(
              )
          }
      }
@@ -551,6 +559,11 @@ index 20324f0..882dc16 100644
 +        val wheelNames = listOf("Classic", "Sport", "Racing (flat bottom)", "Minimal", "Formula")
 +        Choice("Wheel shape", element.wheelStyle, (0 until ControlElement.WHEEL_STYLE_COUNT).toList(), { wheelNames.getOrElse(it) { "Classic" } }) {
 +            if (it != element.wheelStyle) { element.wheelStyle = it; canvas.invalidate(); save() }
++        }
++        Choice("Steering lock (lock to lock)", element.wheelLock, listOf(360, 540, 720, 900), {
++            when (it) { 900 -> "900° (like ETS2 wheels)"; 540 -> "540° (default)"; else -> "$it°" }
++        }) {
++            if (it != element.wheelLock) { element.wheelLock = it; canvas.invalidate(); save() }
 +        }
 +        var autoCenter by remember(element) { mutableStateOf(element.isWheelAutoCenter) }
 +        Row(verticalAlignment = Alignment.CenterVertically) {
@@ -567,7 +580,7 @@ index 20324f0..882dc16 100644
      if (type == ControlElement.Type.DYNAMIC_STICK) {
          RatioSlider(uiStr(R.string.ui_touch_area_width), element.areaWidthRatio, 0.15f, 1f,
              { element.areaWidthRatio = it; canvas.invalidate() }, save)
-@@ -366,7 +383,7 @@ private fun ElementFields(
+@@ -366,7 +388,7 @@ private fun ElementFields(
      }
      val bindingLabels = when (type) {
          ControlElement.Type.BUTTON -> listOf(R.string.binding, R.string.binding_secondary)
@@ -577,15 +590,16 @@ index 20324f0..882dc16 100644
          else -> emptyList()
      }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt
-index 1414ff6..e955fad 100644
+index 1414ff6..72fa398 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/EditorHistory.kt
-@@ -50,6 +50,8 @@ internal class EditorHistory(private val profile: ControlsProfile, private val c
+@@ -50,6 +50,9 @@ internal class EditorHistory(private val profile: ControlsProfile, private val c
          areaWidthRatio = data.optDouble("areaWidthRatio", 0.38).toFloat()
          areaHeightRatio = data.optDouble("areaHeightRatio", 0.64).toFloat()
          stickRadiusRatio = data.optDouble("stickRadiusRatio", 0.14).toFloat()
 +        wheelStyle = data.optInt("wheelStyle", 0)
 +        isWheelAutoCenter = data.optBoolean("wheelAutoCenter", true)
++        wheelLock = data.optInt("wheelLock", ControlElement.WHEEL_LOCK_DEFAULT)
          text = data.optString("text")
          setIconId(data.optInt("iconId"))
          if (data.has("range")) range = ControlElement.Range.valueOf(data.getString("range"))
