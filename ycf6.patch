@@ -45,7 +45,7 @@ index b43d758..189d7d5 100644
          return presets;
      }
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
-index 8dbe250..7c7a544 100644
+index 8dbe250..26f2577 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 @@ -36,8 +36,11 @@ public class ControlElement {
@@ -280,7 +280,25 @@ index 8dbe250..7c7a544 100644
                  if (currentPosition == null) currentPosition = new PointF();
                  float visualX = type == Type.DYNAMIC_STICK ? currentPosition.x + deltaX * radius
                          : boundingBox.left + deltaX * radius + radius;
-@@ -1173,7 +1311,7 @@ public class ControlElement {
+@@ -1139,7 +1277,16 @@ public class ControlElement {
+                     float finalX = 0;
+                     float finalY = 0;
+ 
+-                    if (magnitude > deadZone) {
++                    if (type == Type.STEERING_WHEEL) {
++                        // Wheel: fully linear from a small dead zone up to the full lock,
++                        // so every degree of rotation changes the output (no early saturation).
++                        float wheelDz = deadZone == STICK_DEAD_ZONE ? 0.02f : deadZone;
++                        if (magnitude > wheelDz) {
++                            float lin = Math.min(1f, (magnitude - wheelDz) / (1f - wheelDz));
++                            finalX = (deltaX / magnitude) * lin;
++                            finalY = (deltaY / magnitude) * lin;
++                        }
++                    } else if (magnitude > deadZone) {
+                         float normalizedX = deltaX / magnitude;
+                         float normalizedY = deltaY / magnitude;
+                         // Keep the legacy response at the default fixed-stick dead zone.
+@@ -1173,7 +1320,7 @@ public class ControlElement {
                          this.states[i] = state;
                      }
                  }
@@ -289,7 +307,7 @@ index 8dbe250..7c7a544 100644
                  return true;
              }
              else if (type == Type.TRACKPAD) {
-@@ -1323,12 +1461,15 @@ public class ControlElement {
+@@ -1323,12 +1470,15 @@ public class ControlElement {
                      invalidateSelf();
                  }
              }
@@ -307,7 +325,7 @@ index 8dbe250..7c7a544 100644
                      inputControlsView.handleStickInput(getBindingAt(0), 0f, 0f);
                      for (byte i = 0; i < states.length; i++) states[i] = false;
                  }
-@@ -1351,6 +1492,7 @@ public class ControlElement {
+@@ -1351,6 +1501,7 @@ public class ControlElement {
                  }
  
                  if (currentPosition != null) currentPosition = null;
