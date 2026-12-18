@@ -4676,7 +4676,7 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 index 80441a9..2990773 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-@@ -26,6 +26,10 @@ import androidx.compose.foundation.layout.imePadding
+@@ -26,6 +26,11 @@ import androidx.compose.foundation.layout.imePadding
  import androidx.compose.foundation.layout.padding
  import androidx.compose.foundation.layout.size
  import androidx.compose.foundation.layout.width
@@ -4684,10 +4684,11 @@ index 80441a9..2990773 100644
 +import androidx.compose.foundation.verticalScroll
 +import androidx.compose.foundation.rememberScrollState
 +import androidx.compose.foundation.clickable
++import androidx.compose.foundation.combinedClickable
  import androidx.compose.foundation.lazy.LazyColumn
  import androidx.compose.foundation.lazy.LazyRow
  import androidx.compose.foundation.lazy.items
-@@ -104,7 +108,6 @@ import com.winlator.cmod.ui.settings.DriverOption
+@@ -104,7 +109,6 @@ import com.winlator.cmod.ui.settings.DriverOption
  import com.winlator.cmod.ui.settings.DxvkAsyncMode
  import com.winlator.cmod.ui.settings.EnvironmentVariablesEditor
  import com.winlator.cmod.ui.settings.FrameGenerationSettings
@@ -4695,7 +4696,7 @@ index 80441a9..2990773 100644
  import com.winlator.cmod.ui.settings.DDrawWrapperChoice
  import com.winlator.cmod.ui.settings.SettingChoice
  import com.winlator.cmod.ui.settings.SettingDriverChoice
-@@ -196,7 +199,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
+@@ -196,7 +200,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
      var displayXPresentMode by mutableStateOf(shortcut.getDisplayXPresentMode())
      var displayXPrecisePresentation by mutableStateOf(shortcut.getDisplayXPrecisePresentation())
      var frameGenEngine by mutableStateOf(
@@ -4704,7 +4705,7 @@ index 80441a9..2990773 100644
      )
      var frameGenEnabled by mutableStateOf(
          shortcut.getExtra("frameGen", container.getExtra("frameGen", "0")) == "1"
-@@ -294,6 +297,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
+@@ -294,6 +298,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
      var disableXInput by mutableStateOf(shortcut.getExtra("disableXinput", "0") == "1")
      var relativeMouse by mutableStateOf(shortcut.getExtra("enableRelativeMouse", "0") == "1")
      var hideCursor by mutableStateOf(shortcut.getExtra("hideCursor", "0") == "1")
@@ -4712,7 +4713,7 @@ index 80441a9..2990773 100644
      var disableMouse by mutableStateOf(shortcut.getExtra("disableMouse", "0") == "1")
      var simulatedTouch by mutableStateOf(shortcut.getExtra("simTouchScreen", "0") == "1")
      var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology()) "1" else "0") == "1")
-@@ -494,9 +498,15 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -494,9 +499,15 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
          }
      }
      val catalog by produceState<SettingsCatalog?>(null, state.arm64, state.revision, state.dxvkVersion, state.vkd3dVersion, state.driverVersion) {
@@ -4729,7 +4730,7 @@ index 80441a9..2990773 100644
          )
      }
  
-@@ -569,13 +579,18 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -569,13 +580,18 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
      }
  
      var category by remember { mutableStateOf("General") }
@@ -4749,7 +4750,7 @@ index 80441a9..2990773 100644
      )
      val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
  
-@@ -638,7 +653,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -638,7 +654,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
                              category, state, catalog, screenEntries, graphicsEntries, audioEntries,
                              wrapperEntries, localeEntries, soundFonts, gpuNames, fexPresets, boxPresets,
                              profiles, containers, ::environmentLabel, ::changeContainer, ::createContainer, ::enterContainer,
@@ -4758,7 +4759,7 @@ index 80441a9..2990773 100644
                          )
                      }
                  }
-@@ -664,7 +679,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -664,7 +680,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
                              category, state, catalog, screenEntries, graphicsEntries, audioEntries,
                              wrapperEntries, localeEntries, soundFonts, gpuNames, fexPresets, boxPresets,
                              profiles, containers, ::environmentLabel, ::changeContainer, ::createContainer, ::enterContainer,
@@ -4767,7 +4768,7 @@ index 80441a9..2990773 100644
                          )
                      }
                  }
-@@ -968,7 +983,8 @@ private fun ShortcutCategoryV2(
+@@ -968,7 +984,8 @@ private fun ShortcutCategoryV2(
      enterContainer: () -> Unit,
      installRuntime: (String, String, (String) -> Unit) -> Unit,
      installDriver: (DriverOption) -> Unit,
@@ -4777,7 +4778,7 @@ index 80441a9..2990773 100644
  ) {
      when (category) {
          "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-@@ -1025,8 +1041,12 @@ private fun ShortcutCategoryV2(
+@@ -1025,8 +1042,12 @@ private fun ShortcutCategoryV2(
                  SettingToggle(uiStr(R.string.ui_fullscreen_stretched), s.fullscreen) {
                      s.fullscreen = it; s.extra("fullscreenStretched", if (it) "1" else null)
                  }
@@ -4791,7 +4792,7 @@ index 80441a9..2990773 100644
                  val hudEntries = listOf("Off", "Classic", "Modern")
                  SettingChoice(uiStr(R.string.ui_winlator_hud), hudEntries.getOrElse(s.winlatorHudMode) { "Off" }, hudEntries) {
                      s.winlatorHudMode = hudEntries.indexOf(it).coerceAtLeast(0)
-@@ -1035,7 +1055,7 @@ private fun ShortcutCategoryV2(
+@@ -1035,7 +1056,7 @@ private fun ShortcutCategoryV2(
                  SettingsDivider()
                  SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
              }
@@ -4800,7 +4801,7 @@ index 80441a9..2990773 100644
                  val locale = localeDisplayValue(s.lcAll)
                  SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
                      s.lcAll = normalizeLocaleValue(it)
-@@ -1047,6 +1067,78 @@ private fun ShortcutCategoryV2(
+@@ -1047,6 +1068,78 @@ private fun ShortcutCategoryV2(
                      s.midiSoundFont = if (it == "Disabled") "" else it; s.extra("midiSoundFont", s.midiSoundFont.ifBlank { null })
                  }
              }
@@ -4879,7 +4880,7 @@ index 80441a9..2990773 100644
              ShortcutGameSavesCard(s, context)
          }
  
-@@ -1176,33 +1268,6 @@ private fun ShortcutCategoryV2(
+@@ -1176,33 +1269,6 @@ private fun ShortcutCategoryV2(
                      },
                  )
              }
@@ -4913,7 +4914,7 @@ index 80441a9..2990773 100644
              SettingsCard {
                  SettingChoice(uiStr(R.string.graphics_driver), graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver, graphicsEntries) {
                      s.selectGraphicsDriver(StringUtils.parseIdentifier(it))
-@@ -1381,7 +1446,7 @@ private fun ShortcutCategoryV2(
+@@ -1381,7 +1447,7 @@ private fun ShortcutCategoryV2(
          }
  
          else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -4922,7 +4923,7 @@ index 80441a9..2990773 100644
                  val startupEntries = listOf(
                      "Normal (Load all services)",
                      "Essential (Load only essential services)",
-@@ -1392,14 +1457,16 @@ private fun ShortcutCategoryV2(
+@@ -1392,14 +1458,16 @@ private fun ShortcutCategoryV2(
                  }
              }
              SettingsCard {
@@ -4943,7 +4944,7 @@ index 80441a9..2990773 100644
              SettingsCard {
                  SettingChoice(uiStr(R.string.vkbasalt_sharpness_effects), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
                      s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
-@@ -1573,3 +1640,156 @@ private fun renameShortcutV2(shortcut: Shortcut, requested: String) {
+@@ -1573,3 +1641,202 @@ private fun renameShortcutV2(shortcut: Shortcut, requested: String) {
          if (!newLink.exists()) oldLink.renameTo(newLink)
      }
  }
@@ -4966,6 +4967,8 @@ index 80441a9..2990773 100644
 +        ShortcutEditorStateV2(shortcut)
 +    }
 +    var confirmRemove by remember { mutableStateOf(false) }
++    // YCF: long-press on any row pins this game to the phone's home screen.
++    val pin: () -> Unit = { pinShortcutToHome(context, shortcut) }
 +    val screenEntries = remember {
 +        context.resources.getStringArray(R.array.screen_size_entries).filterNot { it.equals("Custom", true) }
 +    }
@@ -5017,10 +5020,11 @@ index 80441a9..2990773 100644
 +                    .verticalScroll(rememberScrollState())
 +                    .padding(vertical = 8.dp)
 +            ) {
-+                QuickMenuRow("Settings", null) { onSettings() }
++                QuickMenuRow("Settings", null, onLongPress = pin) { onSettings() }
 +                QuickMenuRow(
 +                    "Resolution", s.screen,
-+                    screenOptions
++                    screenOptions,
++                    onLongPress = pin
 +                ) { v ->
 +                    s.screen = v
 +                    s.extra("screenSize", v)
@@ -5028,16 +5032,18 @@ index 80441a9..2990773 100644
 +                QuickMenuRow(
 +                    "Turnip",
 +                    turnipOptions.firstOrNull { it.first.equals(s.driverVersion, true) }?.second ?: s.driverVersion,
-+                    turnipOptions
++                    turnipOptions,
++                    onLongPress = pin
 +                ) { v ->
 +                    s.driverVersion = v
 +                    s.graphics("version", v)
 +                }
-+                QuickMenuRow("DXVK", s.dxvkVersion, dxvkOptions) { v -> s.selectDxvkVersion(v) }
++                QuickMenuRow("DXVK", s.dxvkVersion, dxvkOptions, onLongPress = pin) { v -> s.selectDxvkVersion(v) }
 +                QuickMenuRow(
 +                    "FEX preset",
 +                    fexPresets[s.fexPreset] ?: s.fexPreset,
-+                    fexPresets.map { it.key to it.value }
++                    fexPresets.map { it.key to it.value },
++                    onLongPress = pin
 +                ) { v ->
 +                    s.fexPreset = v
 +                    s.extra("fexcorePreset", v)
@@ -5045,7 +5051,8 @@ index 80441a9..2990773 100644
 +                QuickMenuRow(
 +                    "Controls",
 +                    profiles[s.controlsProfile] ?: "None",
-+                    profiles.map { it.key to it.value }
++                    profiles.map { it.key to it.value },
++                    onLongPress = pin
 +                ) { v ->
 +                    s.controlsProfile = v
 +                    s.extra("controlsProfile", v.takeUnless { id -> id == "0" })
@@ -5056,12 +5063,14 @@ index 80441a9..2990773 100644
 +    }
 +}
 +
++@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 +@Composable
 +private fun QuickMenuRow(
 +    label: String,
 +    value: String?,
 +    options: List<Pair<String, String>> = emptyList(),
 +    destructive: Boolean = false,
++    onLongPress: (() -> Unit)? = null,
 +    onPick: (String) -> Unit
 +) {
 +    var expanded by remember { mutableStateOf(false) }
@@ -5071,10 +5080,13 @@ index 80441a9..2990773 100644
 +            Modifier
 +                .fillMaxWidth()
 +                .heightIn(min = 52.dp)
-+                .clickable {
-+                    // Rows without a value (Settings / Remove) act immediately.
-+                    if (value == null) onPick("") else if (options.isNotEmpty()) expanded = true
-+                }
++                .combinedClickable(
++                    onClick = {
++                        // Rows without a value (Settings / Remove) act immediately.
++                        if (value == null) onPick("") else if (options.isNotEmpty()) expanded = true
++                    },
++                    onLongClick = onLongPress
++                )
 +                .padding(horizontal = 18.dp, vertical = 8.dp),
 +            verticalAlignment = Alignment.CenterVertically
 +        ) {
@@ -5098,6 +5110,41 @@ index 80441a9..2990773 100644
 +                )
 +            }
 +        }
++    }
++}
++
++// YCF: pins the game on the phone's home screen. The icon is the custom game image when one was
++// chosen (Winlator/icons/NAME.user.png), otherwise the app icon.
++private fun pinShortcutToHome(context: android.content.Context, shortcut: Shortcut) {
++    val app = context.applicationContext
++    try {
++        if (!androidx.core.content.pm.ShortcutManagerCompat.isRequestPinShortcutSupported(app)) {
++            android.widget.Toast.makeText(app, "Your launcher does not support home screen shortcuts", android.widget.Toast.LENGTH_LONG).show()
++            return
++        }
++        val launch = android.content.Intent(app, com.winlator.cmod.XServerDisplayActivity::class.java).apply {
++            action = android.content.Intent.ACTION_VIEW
++            putExtra("container_id", shortcut.container.id)
++            putExtra("shortcut_path", shortcut.file.path)
++            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
++        }
++        val art = java.io.File(
++            android.os.Environment.getExternalStorageDirectory(),
++            "Winlator/icons/" + shortcut.file.nameWithoutExtension + ".user.png"
++        )
++        val bmp = if (art.isFile) android.graphics.BitmapFactory.decodeFile(art.path)
++            ?.let { android.graphics.Bitmap.createScaledBitmap(it, 192, 192, true) } else null
++        val icon = if (bmp != null) androidx.core.graphics.drawable.IconCompat.createWithBitmap(bmp)
++            else androidx.core.graphics.drawable.IconCompat.createWithResource(app, R.mipmap.ycf_launcher)
++        val info = androidx.core.content.pm.ShortcutInfoCompat.Builder(app, "ycf_" + shortcut.file.path.hashCode())
++            .setShortLabel(shortcut.name)
++            .setLongLabel(shortcut.name)
++            .setIcon(icon)
++            .setIntent(launch)
++            .build()
++        androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(app, info, null)
++    } catch (e: Exception) {
++        android.widget.Toast.makeText(app, "Could not add the shortcut", android.widget.Toast.LENGTH_SHORT).show()
 +    }
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
