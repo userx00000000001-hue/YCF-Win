@@ -45,7 +45,7 @@ index b43d758..189d7d5 100644
          return presets;
      }
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
-index 8dbe250..26f2577 100644
+index 8dbe250..d37ed20 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 @@ -36,8 +36,11 @@ public class ControlElement {
@@ -288,7 +288,7 @@ index 8dbe250..26f2577 100644
 +                    if (type == Type.STEERING_WHEEL) {
 +                        // Wheel: fully linear from a small dead zone up to the full lock,
 +                        // so every degree of rotation changes the output (no early saturation).
-+                        float wheelDz = deadZone == STICK_DEAD_ZONE ? 0.02f : deadZone;
++                        float wheelDz = deadZone == STICK_DEAD_ZONE ? 0f : deadZone; // no dead zone unless the user sets one
 +                        if (magnitude > wheelDz) {
 +                            float lin = Math.min(1f, (magnitude - wheelDz) / (1f - wheelDz));
 +                            finalX = (deltaX / magnitude) * lin;
