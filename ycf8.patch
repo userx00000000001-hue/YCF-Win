@@ -1,0 +1,809 @@
+diff --git a/app/src/main/assets/inputcontrols/profiles/controls-4.icp b/app/src/main/assets/inputcontrols/profiles/controls-4.icp
+deleted file mode 100644
+index 428d8b2..0000000
+--- a/app/src/main/assets/inputcontrols/profiles/controls-4.icp
++++ /dev/null
+@@ -1 +0,0 @@
+-{"id":4,"name":"PC Gamepad","cursorSpeed":1,"elements":[{"type":"D_PAD","shape":"CIRCLE","bindings":["KEY_UP","KEY_3","KEY_DOWN","KEY_LEFT"],"scale":0.75,"x":0.35922330617904663,"y":0.7993311285972595,"toggleSwitch":false,"text":"","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_F","NONE","NONE","NONE"],"scale":0.9,"x":0.7389843463897705,"y":0.7332776188850403,"toggleSwitch":false,"text":"X","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_X","NONE","NONE","NONE"],"scale":0.9,"x":0.7893950939178467,"y":0.6220735907554626,"toggleSwitch":false,"text":"Y","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_SPACE","NONE","NONE","NONE"],"scale":0.9,"x":0.7893950939178467,"y":0.8436455130577087,"toggleSwitch":false,"text":"A","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_CTRL_L","NONE","NONE","NONE"],"scale":0.9,"x":0.8398058414459229,"y":0.7332776188850403,"toggleSwitch":false,"text":"B","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["MOUSE_LEFT_BUTTON","NONE","NONE","NONE"],"scale":1.25,"x":0.8155339956283569,"y":0.17391304671764374,"toggleSwitch":false,"text":"R2","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["KEY_E","NONE","NONE","NONE"],"scale":1,"x":0.8289768695831299,"y":0.3110367953777313,"toggleSwitch":false,"text":"R1","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["KEY_Q","NONE","NONE","NONE"],"scale":1,"x":0.16467513144016266,"y":0.30351170897483826,"toggleSwitch":false,"text":"L1","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["MOUSE_RIGHT_BUTTON","NONE","NONE","NONE"],"scale":1.2,"x":0.17961165308952332,"y":0.1755852848291397,"toggleSwitch":false,"text":"L2","iconId":0},{"type":"BUTTON","shape":"ROUND_RECT","bindings":["KEY_ESC","NONE","NONE","NONE"],"scale":0.7,"x":0.5362210869789124,"y":0.909699022769928,"toggleSwitch":false,"text":"","iconId":15},{"type":"BUTTON","shape":"ROUND_RECT","bindings":["KEY_V","NONE","NONE","NONE"],"scale":0.7,"x":0.46825990080833435,"y":0.909699022769928,"toggleSwitch":false,"text":"","iconId":16},{"type":"STICK","shape":"CIRCLE","bindings":["KEY_W","KEY_D","KEY_S","KEY_A"],"scale":0.9,"x":0.19940254092216492,"y":0.7550167441368103,"toggleSwitch":false,"text":"","iconId":0},{"type":"STICK","shape":"CIRCLE","bindings":["MOUSE_MOVE_UP","MOUSE_MOVE_RIGHT","MOUSE_MOVE_DOWN","MOUSE_MOVE_LEFT"],"scale":0.9,"x":0.630694568157196,"y":0.8026756048202515,"toggleSwitch":false,"text":"","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_SHIFT_L","NONE","NONE","NONE"],"scale":0.8,"x":0.13890963792800903,"y":0.487458199262619,"toggleSwitch":false,"text":"L3","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_Y","NONE","NONE","NONE"],"scale":0.8,"x":0.8599701523780823,"y":0.487458199262619,"toggleSwitch":false,"text":"R3","iconId":0}]}
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java b/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
+index dc17ab0..532810c 100644
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
++++ b/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
+@@ -85,7 +85,8 @@ public enum Binding {
+             case "KEY_ALT":
+                 return Binding.KEY_ALT_L;
+             default:
+-                return valueOf(name);
++                try { return valueOf(name); }
++                catch (IllegalArgumentException | NullPointerException e) { return Binding.NONE; }
+         }
+     }
+ 
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
+index d37ed20..727477d 100644
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
++++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
+@@ -935,11 +935,34 @@ public class ControlElement {
+                 float rim = Math.max(3f, outer * 0.16f);
+                 float spoke = Math.max(2f, outer * 0.10f);
+ 
+-                setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, active ? 140 : 96), 0);
+-                canvas.drawCircle(cx, cy, outer, paint);
++                // YCF: a custom PNG replaces the drawn wheel and rotates with it
++                Bitmap wheelImage = null;
++                if (customIconPath != null) {
++                    if (customIconBitmap == null || customIconBitmap.isRecycled()) customIconBitmap = loadCustomIconBitmap();
++                    wheelImage = customIconBitmap;
++                }
++
++                if (wheelImage == null) {
++                    setupPaint(paint, Paint.Style.FILL, withAlpha(DARK_SURFACE, active ? 140 : 96), 0);
++                    canvas.drawCircle(cx, cy, outer, paint);
++                }
+ 
+                 canvas.save();
+                 canvas.rotate(wheelAngle, cx, cy);
++                if (wheelImage != null) {
++                    float bw = wheelImage.getWidth();
++                    float bh = wheelImage.getHeight();
++                    float fit = Math.min(outer * 2f / bw, outer * 2f / bh);
++                    float hw = bw * fit * 0.5f;
++                    float hh = bh * fit * 0.5f;
++                    paint.setColorFilter(null);
++                    paint.setAlpha(Math.max(0, Math.min(255, (int)(255 * getEffectiveOpacity()))));
++                    canvas.drawBitmap(wheelImage, new Rect(0, 0, (int)bw, (int)bh),
++                            new android.graphics.RectF(cx - hw, cy - hh, cx + hw, cy + hh), paint);
++                    paint.setAlpha(255);
++                    canvas.restore();
++                    break;
++                }
+                 int ringColor = currentPointerId != -1
+                         ? withStickFeedbackAlpha(getThemeColor(), 235) : withAlpha(getThemeColor(), active ? 235 : 190);
+                 int spokeColor = withAlpha(getThemeColor(), 200);
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
+index e88dded..b79d9b0 100644
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
++++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
+@@ -203,6 +203,56 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
+         return controllers;
+     }
+ 
++    private static String normalizeName(String raw, String[] valid, String fallback, String[][] aliases) {
++        if (raw == null) return fallback;
++        String key = raw.trim().toUpperCase(Locale.ENGLISH).replace(' ', '_').replace('-', '_');
++        for (String v : valid) if (v.equals(key)) return v;
++        for (String[] a : aliases) if (a[0].equals(key)) return a[1];
++        return fallback;
++    }
++
++    /** Fills defaults and maps unknown type/shape/binding names so any profile file can be loaded. */
++    public static JSONArray normalizeElements(JSONArray input) {
++        JSONArray out = new JSONArray();
++        if (input == null) return out;
++        String[] types = new String[ControlElement.Type.values().length];
++        for (int i = 0; i < types.length; i++) types[i] = ControlElement.Type.values()[i].name();
++        String[] shapes = new String[ControlElement.Shape.values().length];
++        for (int i = 0; i < shapes.length; i++) shapes[i] = ControlElement.Shape.values()[i].name();
++        String[][] typeAliases = {
++                {"DPAD", "D_PAD"}, {"CROSS", "D_PAD"}, {"DIRECTIONAL_PAD", "D_PAD"},
++                {"JOYSTICK", "STICK"}, {"ANALOG", "STICK"}, {"ANALOG_STICK", "STICK"}, {"THUMBSTICK", "STICK"},
++                {"FLOATING_STICK", "DYNAMIC_STICK"}, {"DYNAMICSTICK", "DYNAMIC_STICK"},
++                {"WHEEL", "STEERING_WHEEL"}, {"STEERING", "STEERING_WHEEL"},
++                {"TOUCHPAD", "TRACKPAD"}, {"MOUSEPAD", "TRACKPAD"}, {"RANGE", "RANGE_BUTTON"}};
++        String[][] shapeAliases = {
++                {"RECTANGLE", "RECT"}, {"ROUNDED_RECT", "ROUND_RECT"}, {"ROUNDED_RECTANGLE", "ROUND_RECT"},
++                {"ROUND_RECTANGLE", "ROUND_RECT"}, {"ROUNDRECT", "ROUND_RECT"}, {"ROUND", "CIRCLE"}, {"OVAL", "CIRCLE"},
++                {"BOX", "SQUARE"}};
++        for (int i = 0; i < input.length(); i++) {
++            JSONObject e = input.optJSONObject(i);
++            if (e == null) continue;
++            try {
++                e.put("type", normalizeName(e.optString("type", null), types, "BUTTON", typeAliases));
++                e.put("shape", normalizeName(e.optString("shape", null), shapes, "CIRCLE", shapeAliases));
++                if (!e.has("toggleSwitch")) e.put("toggleSwitch", false);
++                if (!e.has("text")) e.put("text", "");
++                if (!e.has("iconId")) e.put("iconId", 0);
++                if (!e.has("scale")) e.put("scale", 1.0);
++                if (!e.has("x")) e.put("x", 0.5);
++                if (!e.has("y")) e.put("y", 0.5);
++                JSONArray b = e.optJSONArray("bindings");
++                JSONArray nb = new JSONArray();
++                if (b != null) for (int j = 0; j < b.length(); j++) nb.put(Binding.fromString(b.optString(j, "NONE")).name());
++                while (nb.length() < 4) nb.put("NONE");
++                e.put("bindings", nb);
++                out.put(e);
++            }
++            catch (JSONException ex) {}
++        }
++        return out;
++    }
++
+     public void loadElements(InputControlsView inputControlsView) {
+         elements.clear();
+         elementsLoaded = false;
+@@ -215,7 +265,9 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
+             JSONObject profileJSONObject = new JSONObject(FileUtils.readString(file));
+             if (profileJSONObject.has("themeColor")) themeColor = profileJSONObject.getInt("themeColor");
+             JSONArray elementsJSONArray = profileJSONObject.getJSONArray("elements");
++            elementsJSONArray = normalizeElements(elementsJSONArray);
+             for (int i = 0; i < elementsJSONArray.length(); i++) {
++              try {
+                 JSONObject elementJSONObject = elementsJSONArray.getJSONObject(i);
+                 ControlElement element = new ControlElement(inputControlsView);
+                 element.setType(ControlElement.Type.valueOf(elementJSONObject.getString("type")));
+@@ -263,6 +315,10 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
+ 
+                 if (!virtualGamepad && hasGamepadBinding) virtualGamepad = true;
+                 elements.add(element);
++              }
++              catch (JSONException | IllegalArgumentException e) {
++                  e.printStackTrace(); // skip a broken element instead of dropping the whole profile
++              }
+             }
+             elementsLoaded = true;
+         }
+diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java b/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java
+index f56c39d..f8a91e7 100644
+--- a/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java
++++ b/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java
+@@ -102,6 +102,7 @@ public class InputControlsManager {
+         if (files != null) {
+             for (File file : files) {
+                 ControlsProfile profile = loadProfile(context, file);
++                if (profile.id == 4 && "PC Gamepad".equals(profile.getName())) { file.delete(); continue; }
+                 if (!(ignoreTemplates && profile.isTemplate())) profiles.add(profile);
+                 maxProfileId = Math.max(maxProfileId, profile.id);
+             }
+@@ -175,7 +176,9 @@ public class InputControlsManager {
+ 
+     public ControlsProfile importProfile(JSONObject data) {
+         try {
+-            if (!data.has("id") || !data.has("name")) return null;
++            if (!data.has("name")) return null;
++            if (!data.has("id")) data.put("id", 0);
++            data.put("elements", ControlsProfile.normalizeElements(data.optJSONArray("elements")));
+             int newId = ++maxProfileId;
+             File newFile = ControlsProfile.getProfileFile(context, newId);
+             data.put("id", newId);
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+index 7c82040..6f1b8a4 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+@@ -27,6 +27,9 @@ import androidx.compose.foundation.lazy.items
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.outlined.Add
+ import androidx.compose.material.icons.outlined.Check
++import androidx.compose.material.icons.outlined.Close
++import androidx.compose.material.icons.outlined.SelectAll
++import androidx.compose.material3.Checkbox
+ import androidx.compose.material.icons.outlined.ContentCopy
+ import androidx.compose.material.icons.outlined.ContentCut
+ import androidx.compose.material.icons.outlined.ContentPaste
+@@ -155,6 +158,9 @@ interface FileManagerCallbacks {
+     fun onRenameFile(path: String)
+     fun onDeleteFile(path: String)
+     fun onPasteClick()
++    fun onCopyFiles(paths: List<String>)
++    fun onCutFiles(paths: List<String>)
++    fun onDeleteFiles(paths: List<String>)
+ }
+ 
+ // Reserved DriveOptionUiModel id for the "Add External Storage / Scan again" row — it triggers a
+@@ -169,6 +175,8 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
+     val activity = LocalContext.current as? MainActivity
+     var driveSheetOpen by remember { mutableStateOf(false) }
++    var selected by remember(model.currentPath) { mutableStateOf(setOf<String>()) }
++    val selectionMode = selected.isNotEmpty()
+ 
+     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+         if (landscape) {
+@@ -177,6 +185,28 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+             // The existing MainActivity toolbar owns portrait navigation.
+         }
+ 
++        if (selectionMode) {
++            Row(
++                modifier = Modifier
++                    .fillMaxWidth()
++                    .padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 2.dp),
++                verticalAlignment = Alignment.CenterVertically
++            ) {
++                IconButton(onClick = { selected = emptySet() }) { Icon(Icons.Outlined.Close, "Cancel selection") }
++                Text(
++                    "${selected.size} selected",
++                    modifier = Modifier.weight(1f),
++                    style = MaterialTheme.typography.titleMedium,
++                    fontWeight = FontWeight.SemiBold
++                )
++                IconButton(onClick = { selected = model.entries.map { it.path }.toSet() }) { Icon(Icons.Outlined.SelectAll, "Select all") }
++                IconButton(onClick = { callbacks.onCopyFiles(selected.toList()); selected = emptySet() }) { Icon(Icons.Outlined.ContentCopy, uiStr(R.string.ui_copy)) }
++                IconButton(onClick = { callbacks.onCutFiles(selected.toList()); selected = emptySet() }) { Icon(Icons.Outlined.ContentCut, uiStr(R.string.ui_cut_move)) }
++                IconButton(onClick = { callbacks.onDeleteFiles(selected.toList()); selected = emptySet() }) {
++                    Icon(Icons.Outlined.DeleteOutline, uiStr(R.string.ui_delete), tint = MaterialTheme.colorScheme.error)
++                }
++            }
++        } else
+         Row(
+             modifier = Modifier
+                 .fillMaxWidth()
+@@ -254,7 +284,15 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+                     contentPadding = PaddingValues(bottom = 92.dp + navClearance)
+                 ) {
+                     items(model.entries, key = { it.path }) { entry ->
+-                        FileRow(entry = entry, callbacks = callbacks)
++                        FileRow(
++                            entry = entry,
++                            callbacks = callbacks,
++                            selectionMode = selectionMode,
++                            isSelected = entry.path in selected,
++                            onToggleSelect = {
++                                selected = if (entry.path in selected) selected - entry.path else selected + entry.path
++                            }
++                        )
+                         HorizontalDivider(
+                             modifier = Modifier.padding(start = 73.dp),
+                             color = dividerColor()
+@@ -320,22 +358,34 @@ private fun StorageMeter(path: String, usedText: String, percent: Int, modifier:
+ // file, or long-pressing any row, opens a small list right where it was tapped.
+ @OptIn(ExperimentalFoundationApi::class)
+ @Composable
+-private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
++private fun FileRow(
++    entry: FileEntryUiModel,
++    callbacks: FileManagerCallbacks,
++    selectionMode: Boolean = false,
++    isSelected: Boolean = false,
++    onToggleSelect: () -> Unit = {}
++) {
+     var menuExpanded by remember { mutableStateOf(false) }
+ 
+     Box(Modifier.fillMaxWidth()) {
+         Row(
+             modifier = Modifier
+                 .fillMaxWidth()
++                .background(if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
+                 .combinedClickable(
+                     onClick = {
+-                        if (entry.isDirectory) callbacks.onOpenDirectory(entry.path) else menuExpanded = true
++                        if (selectionMode) onToggleSelect()
++                        else if (entry.isDirectory) callbacks.onOpenDirectory(entry.path) else menuExpanded = true
+                     },
+-                    onLongClick = { menuExpanded = true }
++                    onLongClick = { if (selectionMode) onToggleSelect() else menuExpanded = true }
+                 )
+                 .padding(horizontal = 14.dp, vertical = 11.dp),
+             verticalAlignment = Alignment.CenterVertically
+         ) {
++            if (selectionMode) {
++                Checkbox(checked = isSelected, onCheckedChange = { onToggleSelect() })
++                Spacer(Modifier.width(4.dp))
++            }
+             Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                 FileIcon(entry, Modifier.size(30.dp))
+             }
+@@ -366,6 +416,11 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
+             shape = WinZShapes.Medium,
+             containerColor = MaterialTheme.colorScheme.surface
+         ) {
++            DropdownMenuItem(
++                text = { Text("Select") },
++                leadingIcon = { Icon(Icons.Outlined.Check, null) },
++                onClick = { menuExpanded = false; onToggleSelect() }
++            )
+             if (entry.isExecutable) {
+                 DropdownMenuItem(
+                     text = { Text(uiStr(R.string.ui_run_open)) },
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
+index 3040356..d8a6037 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
+@@ -58,6 +58,7 @@ public class FileManagerController {
+     private File currentDriveRoot;
+     private ContainerManager containerManager;
+     private File clipboardFile = null;
++    private List<File> clipboardList = new ArrayList<>();
+     private boolean isCutOperation = false;
+     private View progressOverlay;
+     private volatile boolean isOperationCancelled = false;
+@@ -164,6 +165,21 @@ public class FileManagerController {
+             public void onPasteClick() {
+                 startPasteOperation();
+             }
++
++            @Override
++            public void onCopyFiles(List<String> paths) {
++                copyManyToClipboard(toFiles(paths), false);
++            }
++
++            @Override
++            public void onCutFiles(List<String> paths) {
++                copyManyToClipboard(toFiles(paths), true);
++            }
++
++            @Override
++            public void onDeleteFiles(List<String> paths) {
++                confirmDeleteMany(toFiles(paths));
++            }
+         };
+     }
+ 
+@@ -805,7 +821,88 @@ public class FileManagerController {
+         }
+     }
+ 
++    private static List<File> toFiles(List<String> paths) {
++        List<File> files = new ArrayList<>();
++        for (String p : paths) files.add(new File(p));
++        return files;
++    }
++
++    private void copyManyToClipboard(List<File> files, boolean isCut) {
++        if (files.isEmpty()) return;
++        this.clipboardList = new ArrayList<>(files);
++        this.clipboardFile = files.get(0);
++        this.isCutOperation = isCut;
++        pushState();
++        WinToast.show(activity, (isCut ? "Cut " : "Copied ") + files.size() + " items", Toast.LENGTH_SHORT);
++    }
++
++    private void confirmDeleteMany(List<File> files) {
++        if (files.isEmpty()) return;
++        ThemedAlertHost.confirm(activity, "Delete", "Are you sure you want to delete " + files.size() + " items?", "Delete", () -> {
++            int failed = 0;
++            for (File f : files) if (!deleteRecursive(f)) failed++;
++            loadDirectory(currentDir);
++            if (failed == 0) WinToast.show(activity, "Deleted " + files.size() + " items", Toast.LENGTH_SHORT);
++            else WinToast.show(activity, "Couldn't delete " + failed + " items", Toast.LENGTH_LONG);
++        }, true);
++    }
++
++    private void startMultiPaste() {
++        final List<File> sources = new ArrayList<>();
++        for (File f : clipboardList) if (f.exists()) sources.add(f);
++        if (sources.isEmpty()) {
++            WinToast.show(activity, UiStrings.get(R.string.ui_nothing_to_paste), Toast.LENGTH_SHORT);
++            return;
++        }
++        final boolean cut = isCutOperation;
++        showProgressDialog(cut ? "Moving..." : "Copying...");
++        isOperationCancelled = false;
++        new Thread(() -> {
++            final File[] current = {null};
++            try {
++                long totalBytes = 0;
++                for (File f : sources) totalBytes += getFolderSize(f);
++                AtomicLong copiedBytes = new AtomicLong(0);
++                for (File source : sources) {
++                    if (isOperationCancelled) break;
++                    File dest = getUniqueDestination(currentDir, source.getName());
++                    current[0] = dest;
++                    if (cut && source.renameTo(dest)) { current[0] = null; continue; }
++                    copyRecursiveWithProgress(source, dest, totalBytes, copiedBytes);
++                    if (cut && !isOperationCancelled) {
++                        long srcSize = getFolderSize(source);
++                        long dstSize = getFolderSize(dest);
++                        if (srcSize == dstSize && source.canRead()) deleteRecursive(source);
++                        else throw new IOException("Safety Stop: Sizes mismatch (" + srcSize + " vs " + dstSize + ") or source unreadable.");
++                    }
++                    current[0] = null;
++                }
++                new Handler(Looper.getMainLooper()).post(() -> {
++                    dismissProgressDialog();
++                    if (!isOperationCancelled) {
++                        WinToast.show(activity, UiStrings.get(R.string.ui_success), Toast.LENGTH_SHORT);
++                        finishPaste(cut);
++                    } else {
++                        WinToast.show(activity, UiStrings.get(R.string.ui_cancelled), Toast.LENGTH_SHORT);
++                        if (current[0] != null) deleteRecursive(current[0]);
++                        loadDirectory(currentDir);
++                    }
++                });
++            } catch (Exception e) {
++                final String errorMsg = e.getMessage();
++                new Handler(Looper.getMainLooper()).post(() -> {
++                    dismissProgressDialog();
++                    WinToast.show(activity, UiStrings.get(R.string.ui_error_source_preserved, errorMsg), Toast.LENGTH_LONG);
++                    if (current[0] != null) deleteRecursive(current[0]);
++                    loadDirectory(currentDir);
++                });
++            }
++        }).start();
++    }
++
+     private void copyToClipboard(File file, boolean isCut) {
++        this.clipboardList = new ArrayList<>();
++        this.clipboardList.add(file);
+         this.clipboardFile = file;
+         this.isCutOperation = isCut;
+         pushState();
+@@ -813,6 +910,10 @@ public class FileManagerController {
+     }
+ 
+     private void startPasteOperation() {
++        if (clipboardList.size() > 1) {
++            startMultiPaste();
++            return;
++        }
+         if (clipboardFile == null || !clipboardFile.exists()) {
+             WinToast.show(activity, UiStrings.get(R.string.ui_nothing_to_paste), Toast.LENGTH_SHORT);
+             return;
+@@ -899,6 +1000,7 @@ public class FileManagerController {
+     private void finishPaste(boolean clearClipboard) {
+         if (clearClipboard) {
+             clipboardFile = null;
++            clipboardList = new ArrayList<>();
+         }
+         loadDirectory(currentDir);
+     }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
+index 69e75f4..64711d2 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
+@@ -335,6 +335,13 @@ private fun ElementFields(
+         }) {
+             if (it != element.wheelLock) { element.wheelLock = it; canvas.invalidate(); save() }
+         }
++        Text("Wheel image (PNG, rotates with the wheel)", style = MaterialTheme.typography.labelMedium)
++        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
++            OutlinedButton(onClick = { callbacks.onBrowseIcon(element, -1) }) { Text(uiStr(R.string.ui_browse)) }
++            if (element.customIconPath != null) {
++                OutlinedButton(onClick = { element.customIconPath = null; canvas.invalidateIconCache(); save() }) { Text(uiStr(R.string.remove)) }
++            }
++        }
+         var autoCenter by remember(element) { mutableStateOf(element.isWheelAutoCenter) }
+         Row(verticalAlignment = Alignment.CenterVertically) {
+             Column(modifier = Modifier.weight(1f)) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
+index fa1b844..1944c5f 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
+@@ -30,11 +30,11 @@ import androidx.compose.foundation.verticalScroll
+     MaterialTheme(colorScheme = winlatorColorScheme(WinlatorThemeManager.currentTheme()), typography = WinlatorTypography, shapes = WinlatorShapes, content = content)
+ }
+ object WinZShapes {
+-    val ExtraSmall = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+-    val Small = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)
+-    val Medium = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+-    val Large = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+-    val ExtraLarge = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
++    val ExtraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
++    val Small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
++    val Medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)
++    val Large = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
++    val ExtraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
+ }
+ val DialogScrimColor = Color.Black.copy(alpha = 0.5f)
+ @Composable fun isCompactDialogHeight() = LocalConfiguration.current.screenHeightDp < 480
+diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
+index 7f9e556..a383c6a 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
+@@ -16,6 +16,9 @@ import androidx.compose.material3.Shapes
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Typography
+ import androidx.compose.material3.darkColorScheme
++import androidx.compose.material3.dynamicDarkColorScheme
++import androidx.compose.material3.dynamicLightColorScheme
++import androidx.compose.ui.graphics.luminance
+ import androidx.compose.material3.lightColorScheme
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+@@ -45,17 +48,21 @@ import com.winlator.cmod.R
+ enum class WinlatorThemeType(
+     val id: String,
+     private val nameKey: String,
+-    private val descriptionId: Int
++    private val descriptionId: Int,
++    private val descriptionText: String? = null
+ ) {
+     WHITE("white", "White", R.string.ui_bright_surfaces_with_dark_text),
+     BLACK("black", "Black", R.string.ui_balanced_dark_theme_default),
+     AMOLED("amoled", "AMOLED", R.string.ui_pure_black_background_for_oled_displays),
+     BLUE("blue", "Blue", R.string.ui_dark_interface_with_cool_blue_accents),
+     RED("red", "Red", R.string.ui_dark_interface_with_warm_red_accents),
+-    PURPLE("purple", "Purple", R.string.ui_dark_interface_with_rich_purple_accents);
++    PURPLE("purple", "Purple", R.string.ui_dark_interface_with_rich_purple_accents),
++    ANDROID17("android17", "Android 17", 0, "Android 17 Material look: deep navy, soft blue and big rounded cards"),
++    MATERIAL_YOU("material_you", "Material You", 0, "Colors taken from your wallpaper (Android 12 or newer)"),
++    CUSTOM("custom", "Custom", 0, "Pick your own color with a gradient picker");
+ 
+     val displayName: String get() = uiOptionLabel(nameKey)
+-    val description: String get() = uiStr(descriptionId)
++    val description: String get() = descriptionText ?: uiStr(descriptionId)
+ 
+     companion object {
+         fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: BLACK
+@@ -64,12 +71,39 @@ enum class WinlatorThemeType(
+ 
+ object WinlatorThemeManager {
+     private const val PREF_KEY = "winlator_ui_theme"
++    private const val CUSTOM_COLOR_KEY = "winlator_custom_theme_color"
++    private const val CUSTOM_LIGHT_KEY = "winlator_custom_theme_light"
+     private val currentState = mutableStateOf(WinlatorThemeType.BLACK)
++    internal val customColorState = mutableStateOf(0xFF4F8CFF.toInt())
++    internal val customLightState = mutableStateOf(false)
++    internal var appContext: Context? = null
+     private var initialized = false
+ 
++    fun setCustom(context: Context, color: Int, light: Boolean) {
++        ensureInitialized(context)
++        PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
++            .edit()
++            .putInt(CUSTOM_COLOR_KEY, color)
++            .putBoolean(CUSTOM_LIGHT_KEY, light)
++            .apply()
++        customColorState.value = color
++        customLightState.value = light
++    }
++
++    internal fun dynamicScheme(): ColorScheme? {
++        val ctx = appContext ?: return null
++        if (android.os.Build.VERSION.SDK_INT < 31) return null
++        val night = (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
++            android.content.res.Configuration.UI_MODE_NIGHT_YES
++        return if (night) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
++    }
++
+     private fun ensureInitialized(context: Context) {
+         if (initialized) return
+         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
++        appContext = context.applicationContext
++        customColorState.value = prefs.getInt(CUSTOM_COLOR_KEY, customColorState.value)
++        customLightState.value = prefs.getBoolean(CUSTOM_LIGHT_KEY, false)
+         currentState.value = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.BLACK.id))
+         initialized = true
+     }
+@@ -176,6 +210,53 @@ internal fun winlatorColorScheme(theme: WinlatorThemeType): ColorScheme = when (
+     WinlatorThemeType.BLUE -> BlueColors
+     WinlatorThemeType.RED -> RedColors
+     WinlatorThemeType.PURPLE -> PurpleColors
++    WinlatorThemeType.ANDROID17 -> Android17Colors
++    WinlatorThemeType.MATERIAL_YOU -> WinlatorThemeManager.dynamicScheme() ?: Android17Colors
++    WinlatorThemeType.CUSTOM ->
++        customColorScheme(WinlatorThemeManager.customColorState.value, WinlatorThemeManager.customLightState.value)
++}
++
++// Sampled from Android 17 (deep navy background, #002B5F cards, soft blue accent).
++private val Android17Colors = darkColorScheme(
++    primary = Color(0xFF84BCFF), onPrimary = Color(0xFF00213F),
++    primaryContainer = Color(0xFF0B4A8F), onPrimaryContainer = Color(0xFFD6E8FF),
++    secondary = Color(0xFFAFC9EA), onSecondary = Color(0xFF0C2542),
++    secondaryContainer = Color(0xFF1F3351), onSecondaryContainer = Color(0xFFD3E5FF),
++    background = Color(0xFF001433), onBackground = Color(0xFFF4F7FF),
++    surface = Color(0xFF002B5F), onSurface = Color(0xFFF4F7FF),
++    surfaceVariant = Color(0xFF1F3351), onSurfaceVariant = Color(0xFFA9BBD8),
++    outline = Color(0xFF5A7BA8), outlineVariant = Color(0xFF1F4072),
++    error = Color(0xFFFFB4AB), onError = Color(0xFF690005)
++)
++
++/** Builds a full scheme from one picked color (hue + saturation), dark or light. */
++internal fun customColorScheme(seed: Int, light: Boolean): ColorScheme {
++    val hsv = FloatArray(3)
++    android.graphics.Color.colorToHSV(seed, hsv)
++    val h = hsv[0]
++    val s = hsv[1].coerceIn(0.1f, 1f)
++    fun c(sat: Float, v: Float) = Color(android.graphics.Color.HSVToColor(floatArrayOf(h, sat.coerceIn(0f, 1f), v.coerceIn(0f, 1f))))
++    return if (!light) darkColorScheme(
++        primary = c(s * 0.48f, 1f), onPrimary = c(s, 0.25f),
++        primaryContainer = c(s * 0.9f, 0.55f), onPrimaryContainer = c(s * 0.2f, 1f),
++        secondary = c(s * 0.3f, 0.92f), onSecondary = c(s, 0.25f),
++        secondaryContainer = c(s * 0.62f, 0.32f), onSecondaryContainer = c(s * 0.2f, 1f),
++        background = c(s, 0.20f), onBackground = c(s * 0.05f, 0.98f),
++        surface = c(s, 0.37f), onSurface = c(s * 0.05f, 0.98f),
++        surfaceVariant = c(s * 0.62f, 0.32f), onSurfaceVariant = c(s * 0.25f, 0.85f),
++        outline = c(s * 0.4f, 0.65f), outlineVariant = c(s * 0.8f, 0.45f),
++        error = Color(0xFFFFB4AB), onError = Color(0xFF690005)
++    ) else lightColorScheme(
++        primary = c(s, 0.55f), onPrimary = Color.White,
++        primaryContainer = c(s * 0.25f, 1f), onPrimaryContainer = c(s, 0.30f),
++        secondary = c(s * 0.5f, 0.45f), onSecondary = Color.White,
++        secondaryContainer = c(s * 0.15f, 0.95f), onSecondaryContainer = c(s, 0.30f),
++        background = c(s * 0.06f, 0.98f), onBackground = c(s * 0.3f, 0.12f),
++        surface = Color.White, onSurface = c(s * 0.3f, 0.12f),
++        surfaceVariant = c(s * 0.12f, 0.93f), onSurfaceVariant = c(s * 0.2f, 0.35f),
++        outline = c(s * 0.2f, 0.5f), outlineVariant = c(s * 0.1f, 0.82f),
++        error = Color(0xFFB3261E), onError = Color.White
++    )
+ }
+ 
+ internal val WinlatorTypography = Typography(
+@@ -190,9 +271,10 @@ internal val WinlatorTypography = Typography(
+ )
+ 
+ internal val WinlatorShapes = Shapes(
+-    extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(10.dp),
+-    medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(18.dp),
+-    extraLarge = RoundedCornerShape(22.dp)
++    // Android 17 style: big soft corners. extraSmall is also what dropdown menus use by default.
++    extraSmall = RoundedCornerShape(16.dp), small = RoundedCornerShape(18.dp),
++    medium = RoundedCornerShape(22.dp), large = RoundedCornerShape(28.dp),
++    extraLarge = RoundedCornerShape(32.dp)
+ )
+ 
+ @Composable
+@@ -252,7 +334,7 @@ private fun ConfigureComposeHostFocus() {
+ private fun HideSystemBars(theme: WinlatorThemeType) {
+     val activity = LocalContext.current.findActivity()
+     val colors = winlatorColorScheme(theme)
+-    DisposableEffect(activity, theme) {
++    DisposableEffect(activity, theme, colors.background) {
+         val window = activity?.window
+         if (window != null) {
+             WindowCompat.setDecorFitsSystemWindows(window, false)
+@@ -261,7 +343,7 @@ private fun HideSystemBars(theme: WinlatorThemeType) {
+             val controller = WindowInsetsControllerCompat(window, window.decorView)
+             controller.hide(WindowInsetsCompat.Type.systemBars())
+             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+-            val light = theme == WinlatorThemeType.WHITE
++            val light = colors.background.luminance() > 0.5f
+             controller.isAppearanceLightStatusBars = light
+             controller.isAppearanceLightNavigationBars = light
+         }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt
+index e0b9c27..4941c6f 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt
+@@ -1,6 +1,7 @@
+ package com.winlator.cmod.ui.theme
+ 
+ import android.content.Context
++import androidx.compose.ui.graphics.luminance
+ import androidx.compose.ui.graphics.toArgb
+ 
+ object WinlatorLegacyTheme {
+@@ -15,5 +16,5 @@ object WinlatorLegacyTheme {
+     @JvmStatic fun primary(context: Context): Int = colors(context).primary.toArgb()
+     @JvmStatic fun onPrimary(context: Context): Int = colors(context).onPrimary.toArgb()
+     @JvmStatic fun outlineVariant(context: Context): Int = colors(context).outlineVariant.toArgb()
+-    @JvmStatic fun isLight(context: Context): Boolean = WinlatorThemeManager.currentTheme(context) == WinlatorThemeType.WHITE
++    @JvmStatic fun isLight(context: Context): Boolean = colors(context).background.luminance() > 0.5f
+ }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
+index 0380271..02b70a1 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
+@@ -13,6 +13,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.width
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.gestures.detectDragGestures
++import androidx.compose.foundation.gestures.detectTapGestures
++import androidx.compose.foundation.border
++import androidx.compose.material3.Switch
++import androidx.compose.material3.TextButton
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.Brush
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.onSizeChanged
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.unit.IntOffset
++import androidx.compose.ui.window.Dialog
++import kotlin.math.roundToInt
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.shape.CircleShape
+ import androidx.compose.foundation.shape.RoundedCornerShape
+@@ -131,6 +148,7 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
+     val context = LocalContext.current
+     val current = WinlatorThemeManager.currentTheme()
+     var expanded by remember { mutableStateOf(false) }
++    var customDialog by remember { mutableStateOf(false) }
+ 
+     Surface(
+         onClick = { expanded = true },
+@@ -187,11 +205,103 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
+                 Spacer(Modifier.size(12.dp))
+                 WinlatorThemeChoices(
+                     selected = current,
+-                    onSelected = { WinlatorThemeManager.setTheme(context, it) }
++                    onSelected = {
++                        WinlatorThemeManager.setTheme(context, it)
++                        if (it == WinlatorThemeType.CUSTOM) customDialog = true
++                    }
+                 )
+             }
+         }
+     }
++
++    if (customDialog) CustomThemeDialog(onDismiss = { customDialog = false })
++}
++
++@Composable
++private fun GradientBar(value: Float, onChange: (Float) -> Unit, brush: Brush) {
++    val latest by rememberUpdatedState(onChange)
++    var widthPx by remember { mutableStateOf(1f) }
++    val thumbPx = with(LocalDensity.current) { 30.dp.toPx() }
++    Box(
++        Modifier
++            .fillMaxWidth()
++            .height(34.dp)
++            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
++            .clip(RoundedCornerShape(17.dp))
++            .background(brush)
++            .pointerInput(Unit) {
++                detectTapGestures { offset -> latest((offset.x / widthPx).coerceIn(0f, 1f)) }
++            }
++            .pointerInput(Unit) {
++                detectDragGestures { change, _ ->
++                    change.consume()
++                    latest((change.position.x / widthPx).coerceIn(0f, 1f))
++                }
++            }
++    ) {
++        Box(
++            Modifier
++                .align(Alignment.CenterStart)
++                .offset { IntOffset(((widthPx - thumbPx) * value).roundToInt(), 0) }
++                .size(30.dp)
++                .border(3.dp, Color.White, CircleShape)
++        )
++    }
++}
++
++@Composable
++fun CustomThemeDialog(onDismiss: () -> Unit) {
++    val context = LocalContext.current
++    val initial = remember {
++        val hsv = FloatArray(3)
++        android.graphics.Color.colorToHSV(WinlatorThemeManager.customColorState.value, hsv)
++        hsv
++    }
++    var hue by remember { mutableStateOf((initial[0] / 360f).coerceIn(0f, 1f)) }
++    var sat by remember { mutableStateOf(initial[1].coerceIn(0.1f, 1f)) }
++    var light by remember { mutableStateOf(WinlatorThemeManager.customLightState.value) }
++
++    fun applyTheme() {
++        WinlatorThemeManager.setCustom(context, Color.hsv(hue * 360f, sat, 1f).toArgb(), light)
++    }
++
++    Dialog(onDismissRequest = onDismiss) {
++        Surface(
++            shape = RoundedCornerShape(28.dp),
++            color = MaterialTheme.colorScheme.surface,
++            contentColor = MaterialTheme.colorScheme.onSurface
++        ) {
++            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
++                Text("Custom theme", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
++                Box(
++                    Modifier
++                        .fillMaxWidth()
++                        .height(52.dp)
++                        .clip(RoundedCornerShape(20.dp))
++                        .background(Color.hsv(hue * 360f, sat, 1f))
++                )
++                Text("Color", style = MaterialTheme.typography.labelLarge)
++                GradientBar(
++                    value = hue,
++                    onChange = { hue = it; applyTheme() },
++                    brush = Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 1f, 1f) })
++                )
++                Text("Intensity", style = MaterialTheme.typography.labelLarge)
++                GradientBar(
++                    value = sat,
++                    onChange = { sat = it.coerceAtLeast(0.1f); applyTheme() },
++                    brush = Brush.horizontalGradient(listOf(Color.hsv(hue * 360f, 0.1f, 1f), Color.hsv(hue * 360f, 1f, 1f)))
++                )
++                Row(verticalAlignment = Alignment.CenterVertically) {
++                    Text("Light mode", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
++                    Switch(checked = light, onCheckedChange = { light = it; applyTheme() })
++                }
++                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
++                    TextButton(onClick = onDismiss) { Text("Done") }
++                }
++            }
++        }
++    }
+ }
+ 
+ internal data class ThemePreviewColors(
+@@ -226,4 +336,6 @@ internal fun winlatorThemePreview(theme: WinlatorThemeType): ThemePreviewColors
+         background = Color(0xFF0E0A13), surface = Color(0xFF241C2D),
+         accent = Color(0xFFD0BCFF), outline = Color(0xFF675A78)
+     )
++    WinlatorThemeType.ANDROID17, WinlatorThemeType.MATERIAL_YOU, WinlatorThemeType.CUSTOM ->
++        winlatorColorScheme(theme).let { ThemePreviewColors(it.background, it.surface, it.primary, it.outlineVariant) }
+ }
