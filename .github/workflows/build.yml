@@ -25,7 +25,7 @@ jobs:
         run: |
           for p in ../ycf.patch ../ycf2.patch ../ycf3.patch ../ycf4.patch ../ycf5.patch ../ycf6.patch; do
             echo "== applying $p"
-            git apply --whitespace=nowarn "$p"
+            git apply --ignore-whitespace --whitespace=nowarn "$p"
           done
           # fail early with a clear message if ycf.patch in the repo is an old copy
           test -f app/src/main/res/mipmap/ycf_launcher.xml \
