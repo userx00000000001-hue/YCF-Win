@@ -940,7 +940,15 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 index 2990773..359b0a9 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-@@ -1038,13 +1038,6 @@ private fun ShortcutCategoryV2(
+@@ -30,6 +30,7 @@
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.clickable
++import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.LazyRow
+ import androidx.compose.foundation.lazy.items
+@@ -1038,13 +1039,6 @@ private fun ShortcutCategoryV2(
                      onOptionsConfirmed = s::setAudioOptions
                  )
                  SettingsDivider()
@@ -954,7 +962,7 @@ index 2990773..359b0a9 100644
              }
              if (showHidden) SettingsCard {
                  val hudEntries = listOf("Off", "Classic", "Modern")
-@@ -1068,6 +1061,11 @@ private fun ShortcutCategoryV2(
+@@ -1068,6 +1062,11 @@ private fun ShortcutCategoryV2(
                  }
              }
              if (!showHidden) {
@@ -966,7 +974,7 @@ index 2990773..359b0a9 100644
                  SettingsCard {
                      var customScreenSelected by remember {
                          mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
-@@ -1091,55 +1089,53 @@ private fun ShortcutCategoryV2(
+@@ -1091,55 +1090,53 @@ private fun ShortcutCategoryV2(
                          }
                      }
                      catalog?.let { c ->
@@ -1052,7 +1060,7 @@ index 2990773..359b0a9 100644
          }
  
          "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-@@ -1461,13 +1457,13 @@ private fun ShortcutCategoryV2(
+@@ -1461,13 +1458,13 @@ private fun ShortcutCategoryV2(
                      SettingToggle(uiStr(R.string.ui_sync_cpu_topology), s.syncCpu) { s.syncCpu = it; s.saveCpu() }
                      SettingsDivider()
                  }
@@ -1068,6 +1076,133 @@ index 2990773..359b0a9 100644
                  SettingChoice(uiStr(R.string.vkbasalt_sharpness_effects), s.sharpnessEffect, listOf("None", "CAS", "DLS")) {
                      s.sharpnessEffect = it; s.extra("sharpnessEffect", it)
                  }
+@@ -1659,6 +1656,8 @@
+         ShortcutEditorStateV2(shortcut)
+     }
+     var confirmRemove by remember { mutableStateOf(false) }
++    // YCF: long-press on any row pins this game to the phone's home screen.
++    val pin: () -> Unit = { pinShortcutToHome(context, shortcut) }
+     val screenEntries = remember {
+         context.resources.getStringArray(R.array.screen_size_entries).filterNot { it.equals("Custom", true) }
+     }
+@@ -1710,10 +1709,11 @@
+                     .verticalScroll(rememberScrollState())
+                     .padding(vertical = 8.dp)
+             ) {
+-                QuickMenuRow("Settings", null) { onSettings() }
++                QuickMenuRow("Settings", null, onLongPress = pin) { onSettings() }
+                 QuickMenuRow(
+                     "Resolution", s.screen,
+-                    screenOptions
++                    screenOptions,
++                    onLongPress = pin
+                 ) { v ->
+                     s.screen = v
+                     s.extra("screenSize", v)
+@@ -1721,16 +1721,18 @@
+                 QuickMenuRow(
+                     "Turnip",
+                     turnipOptions.firstOrNull { it.first.equals(s.driverVersion, true) }?.second ?: s.driverVersion,
+-                    turnipOptions
++                    turnipOptions,
++                    onLongPress = pin
+                 ) { v ->
+                     s.driverVersion = v
+                     s.graphics("version", v)
+                 }
+-                QuickMenuRow("DXVK", s.dxvkVersion, dxvkOptions) { v -> s.selectDxvkVersion(v) }
++                QuickMenuRow("DXVK", s.dxvkVersion, dxvkOptions, onLongPress = pin) { v -> s.selectDxvkVersion(v) }
+                 QuickMenuRow(
+                     "FEX preset",
+                     fexPresets[s.fexPreset] ?: s.fexPreset,
+-                    fexPresets.map { it.key to it.value }
++                    fexPresets.map { it.key to it.value },
++                    onLongPress = pin
+                 ) { v ->
+                     s.fexPreset = v
+                     s.extra("fexcorePreset", v)
+@@ -1738,7 +1740,8 @@
+                 QuickMenuRow(
+                     "Controls",
+                     profiles[s.controlsProfile] ?: "None",
+-                    profiles.map { it.key to it.value }
++                    profiles.map { it.key to it.value },
++                    onLongPress = pin
+                 ) { v ->
+                     s.controlsProfile = v
+                     s.extra("controlsProfile", v.takeUnless { id -> id == "0" })
+@@ -1749,12 +1752,14 @@
+     }
+ }
+ 
++@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+ @Composable
+ private fun QuickMenuRow(
+     label: String,
+     value: String?,
+     options: List<Pair<String, String>> = emptyList(),
+     destructive: Boolean = false,
++    onLongPress: (() -> Unit)? = null,
+     onPick: (String) -> Unit
+ ) {
+     var expanded by remember { mutableStateOf(false) }
+@@ -1764,10 +1769,13 @@
+             Modifier
+                 .fillMaxWidth()
+                 .heightIn(min = 52.dp)
+-                .clickable {
+-                    // Rows without a value (Settings / Remove) act immediately.
+-                    if (value == null) onPick("") else if (options.isNotEmpty()) expanded = true
+-                }
++                .combinedClickable(
++                    onClick = {
++                        // Rows without a value (Settings / Remove) act immediately.
++                        if (value == null) onPick("") else if (options.isNotEmpty()) expanded = true
++                    },
++                    onLongClick = onLongPress
++                )
+                 .padding(horizontal = 18.dp, vertical = 8.dp),
+             verticalAlignment = Alignment.CenterVertically
+         ) {
+@@ -1793,3 +1801,38 @@
+         }
+     }
+ }
++
++// YCF: pins the game on the phone's home screen. The icon is the custom game image when one was
++// chosen (Winlator/icons/NAME.user.png), otherwise the app icon.
++private fun pinShortcutToHome(context: android.content.Context, shortcut: Shortcut) {
++    val app = context.applicationContext
++    try {
++        if (!androidx.core.content.pm.ShortcutManagerCompat.isRequestPinShortcutSupported(app)) {
++            android.widget.Toast.makeText(app, "Your launcher does not support home screen shortcuts", android.widget.Toast.LENGTH_LONG).show()
++            return
++        }
++        val launch = android.content.Intent(app, com.winlator.cmod.XServerDisplayActivity::class.java).apply {
++            action = android.content.Intent.ACTION_VIEW
++            putExtra("container_id", shortcut.container.id)
++            putExtra("shortcut_path", shortcut.file.path)
++            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
++        }
++        val art = java.io.File(
++            android.os.Environment.getExternalStorageDirectory(),
++            "Winlator/icons/" + shortcut.file.nameWithoutExtension + ".user.png"
++        )
++        val bmp = if (art.isFile) android.graphics.BitmapFactory.decodeFile(art.path)
++            ?.let { android.graphics.Bitmap.createScaledBitmap(it, 192, 192, true) } else null
++        val icon = if (bmp != null) androidx.core.graphics.drawable.IconCompat.createWithBitmap(bmp)
++            else androidx.core.graphics.drawable.IconCompat.createWithResource(app, R.mipmap.ycf_launcher)
++        val info = androidx.core.content.pm.ShortcutInfoCompat.Builder(app, "ycf_" + shortcut.file.path.hashCode())
++            .setShortLabel(shortcut.name)
++            .setLongLabel(shortcut.name)
++            .setIcon(icon)
++            .setIntent(launch)
++            .build()
++        androidx.core.content.pm.ShortcutManagerCompat.requestPinShortcut(app, info, null)
++    } catch (e: Exception) {
++        android.widget.Toast.makeText(app, "Could not add the shortcut", android.widget.Toast.LENGTH_SHORT).show()
++    }
++}
 diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 index 0e3d5ed..1d46e6c 100644
 --- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
