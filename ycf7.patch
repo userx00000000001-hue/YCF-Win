@@ -1,0 +1,53 @@
+--- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+@@ -1709,11 +1709,10 @@
+                     .verticalScroll(rememberScrollState())
+                     .padding(vertical = 8.dp)
+             ) {
+-                QuickMenuRow("Settings", null, onLongPress = pin) { onSettings() }
++                QuickMenuRow("Settings", null) { onSettings() }
+                 QuickMenuRow(
+                     "Resolution", s.screen,
+-                    screenOptions,
+-                    onLongPress = pin
++                    screenOptions
+                 ) { v ->
+                     s.screen = v
+                     s.extra("screenSize", v)
+@@ -1721,18 +1720,16 @@
+                 QuickMenuRow(
+                     "Turnip",
+                     turnipOptions.firstOrNull { it.first.equals(s.driverVersion, true) }?.second ?: s.driverVersion,
+-                    turnipOptions,
+-                    onLongPress = pin
++                    turnipOptions
+                 ) { v ->
+                     s.driverVersion = v
+                     s.graphics("version", v)
+                 }
+-                QuickMenuRow("DXVK", s.dxvkVersion, dxvkOptions, onLongPress = pin) { v -> s.selectDxvkVersion(v) }
++                QuickMenuRow("DXVK", s.dxvkVersion, dxvkOptions) { v -> s.selectDxvkVersion(v) }
+                 QuickMenuRow(
+                     "FEX preset",
+                     fexPresets[s.fexPreset] ?: s.fexPreset,
+-                    fexPresets.map { it.key to it.value },
+-                    onLongPress = pin
++                    fexPresets.map { it.key to it.value }
+                 ) { v ->
+                     s.fexPreset = v
+                     s.extra("fexcorePreset", v)
+@@ -1740,12 +1737,12 @@
+                 QuickMenuRow(
+                     "Controls",
+                     profiles[s.controlsProfile] ?: "None",
+-                    profiles.map { it.key to it.value },
+-                    onLongPress = pin
++                    profiles.map { it.key to it.value }
+                 ) { v ->
+                     s.controlsProfile = v
+                     s.extra("controlsProfile", v.takeUnless { id -> id == "0" })
+                 }
++                QuickMenuRow("Add shortcut to home screen", null) { pin(); onDismiss() }
+                 QuickMenuRow("Remove", null, destructive = true) { confirmRemove = true }
+             }
+         }
