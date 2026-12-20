@@ -1,3 +1,18 @@
+diff --git a/app/build.gradle b/app/build.gradle
+index 5bcce63..556172a 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -258,8 +258,8 @@ android {
+         // We’re preserving Winlator’s request to keep targetSdkVersion at 28
+         targetSdkVersion 28
+ 
+-        versionCode 67
+-        versionName "5.0"
++        versionCode 68
++        versionName "ycf"
+ 
+         // Signed provenance for the Actions updater; local builds have no CI identity.
+         def ciBranch = System.getenv("GITHUB_REF_NAME") ?: ""
 diff --git a/app/src/main/assets/inputcontrols/profiles/controls-4.icp b/app/src/main/assets/inputcontrols/profiles/controls-4.icp
 deleted file mode 100644
 index 428d8b2..0000000
@@ -5,6 +20,459 @@ index 428d8b2..0000000
 +++ /dev/null
 @@ -1 +0,0 @@
 -{"id":4,"name":"PC Gamepad","cursorSpeed":1,"elements":[{"type":"D_PAD","shape":"CIRCLE","bindings":["KEY_UP","KEY_3","KEY_DOWN","KEY_LEFT"],"scale":0.75,"x":0.35922330617904663,"y":0.7993311285972595,"toggleSwitch":false,"text":"","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_F","NONE","NONE","NONE"],"scale":0.9,"x":0.7389843463897705,"y":0.7332776188850403,"toggleSwitch":false,"text":"X","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_X","NONE","NONE","NONE"],"scale":0.9,"x":0.7893950939178467,"y":0.6220735907554626,"toggleSwitch":false,"text":"Y","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_SPACE","NONE","NONE","NONE"],"scale":0.9,"x":0.7893950939178467,"y":0.8436455130577087,"toggleSwitch":false,"text":"A","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_CTRL_L","NONE","NONE","NONE"],"scale":0.9,"x":0.8398058414459229,"y":0.7332776188850403,"toggleSwitch":false,"text":"B","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["MOUSE_LEFT_BUTTON","NONE","NONE","NONE"],"scale":1.25,"x":0.8155339956283569,"y":0.17391304671764374,"toggleSwitch":false,"text":"R2","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["KEY_E","NONE","NONE","NONE"],"scale":1,"x":0.8289768695831299,"y":0.3110367953777313,"toggleSwitch":false,"text":"R1","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["KEY_Q","NONE","NONE","NONE"],"scale":1,"x":0.16467513144016266,"y":0.30351170897483826,"toggleSwitch":false,"text":"L1","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["MOUSE_RIGHT_BUTTON","NONE","NONE","NONE"],"scale":1.2,"x":0.17961165308952332,"y":0.1755852848291397,"toggleSwitch":false,"text":"L2","iconId":0},{"type":"BUTTON","shape":"ROUND_RECT","bindings":["KEY_ESC","NONE","NONE","NONE"],"scale":0.7,"x":0.5362210869789124,"y":0.909699022769928,"toggleSwitch":false,"text":"","iconId":15},{"type":"BUTTON","shape":"ROUND_RECT","bindings":["KEY_V","NONE","NONE","NONE"],"scale":0.7,"x":0.46825990080833435,"y":0.909699022769928,"toggleSwitch":false,"text":"","iconId":16},{"type":"STICK","shape":"CIRCLE","bindings":["KEY_W","KEY_D","KEY_S","KEY_A"],"scale":0.9,"x":0.19940254092216492,"y":0.7550167441368103,"toggleSwitch":false,"text":"","iconId":0},{"type":"STICK","shape":"CIRCLE","bindings":["MOUSE_MOVE_UP","MOUSE_MOVE_RIGHT","MOUSE_MOVE_DOWN","MOUSE_MOVE_LEFT"],"scale":0.9,"x":0.630694568157196,"y":0.8026756048202515,"toggleSwitch":false,"text":"","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_SHIFT_L","NONE","NONE","NONE"],"scale":0.8,"x":0.13890963792800903,"y":0.487458199262619,"toggleSwitch":false,"text":"L3","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_Y","NONE","NONE","NONE"],"scale":0.8,"x":0.8599701523780823,"y":0.487458199262619,"toggleSwitch":false,"text":"R3","iconId":0}]}
+diff --git a/app/src/main/java/com/winlator/cmod/SettingsFragment.java b/app/src/main/java/com/winlator/cmod/SettingsFragment.java
+index 0e4aef6..06f83da 100644
+--- a/app/src/main/java/com/winlator/cmod/SettingsFragment.java
++++ b/app/src/main/java/com/winlator/cmod/SettingsFragment.java
+@@ -450,7 +450,7 @@ public class SettingsFragment extends Fragment {
+                 preferences.getBoolean("pause_resume_wine", true),
+                 preferences.getBoolean("remove_loading_bar_when_booting_games", false),
+                 preferences.getBoolean("game_saves_all_shortcuts", false),
+-                preferences.getBoolean("auto_download_game_artwork", true),
++                preferences.getBoolean("auto_download_game_artwork", false),
+                 preferences.getBoolean("enable_wine_debug", false),
+                 preferences.getString("wine_debug_channels", DEFAULT_WINE_DEBUG_CHANNELS),
+                 preferences.getBoolean("enable_winlator_logs", false),
+diff --git a/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java b/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java
+index f604e93..3014c2b 100644
+--- a/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java
++++ b/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java
+@@ -348,7 +348,7 @@ public class ShortcutsFragment extends Fragment {
+             return;
+         }
+         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context.getApplicationContext());
+-        if (!prefs.getBoolean("auto_download_game_artwork", true)) {
++        if (!prefs.getBoolean("auto_download_game_artwork", false)) {
+             dispatchArtworkResult(onFail);
+             return;
+         }
+diff --git a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+index aec96d0..891dbf2 100644
+--- a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
++++ b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+@@ -625,6 +625,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
+                     applyCursorVisibility();
+                     preloaderDialog.closeOnUiThread();
+                     winStarted[0] = true;
++                    com.winlator.cmod.core.CrashLogger.markFrames();
+                 }
+ 
+                 if (frameRatingWindowId == window.id) {
+diff --git a/app/src/main/java/com/winlator/cmod/container/Container.java b/app/src/main/java/com/winlator/cmod/container/Container.java
+index f36a234..7413c8d 100644
+--- a/app/src/main/java/com/winlator/cmod/container/Container.java
++++ b/app/src/main/java/com/winlator/cmod/container/Container.java
+@@ -33,7 +33,7 @@ public class Container {
+     public static final String DEFAULT_AUDIO_DRIVER = "alsa-oboe";
+     public static final String DEFAULT_EMULATOR = "FEXCore";
+     public static final String DEFAULT_DXWRAPPER = "dxvk+vkd3d";
+-    public static final String DEFAULT_DXWRAPPERCONFIG = "version=" + DefaultVersion.DXVK + ",framerate=0,async=1,asyncCache=1" + ",vkd3dVersion=" + DefaultVersion.VKD3D + ",vkd3dLevel=12_1" + ",ddrawrapper=" + Container.DEFAULT_DDRAWRAPPER + ",csmt=3" + ",gpuName=NVIDIA GeForce GTX 480" + ",videoMemorySize=2048" + ",strict_shader_math=1" + ",OffscreenRenderingMode=fbo" + ",renderer=gl";
++    public static final String DEFAULT_DXWRAPPERCONFIG = "version=" + DefaultVersion.DXVK + ",framerate=60,async=1,asyncCache=1" + ",vkd3dVersion=" + DefaultVersion.VKD3D + ",vkd3dLevel=12_1" + ",ddrawrapper=" + Container.DEFAULT_DDRAWRAPPER + ",csmt=3" + ",gpuName=NVIDIA GeForce GTX 480" + ",videoMemorySize=2048" + ",strict_shader_math=1" + ",OffscreenRenderingMode=fbo" + ",renderer=gl";
+     public static final String DEFAULT_GRAPHICSDRIVERCONFIG =
+             "vulkanVersion=1.3" + ";version=" + ";blacklistedExtensions=" + ";maxDeviceMemory=0" + ";presentMode=mailbox" + ";syncFrame=0" + ";disablePresentWait=1" + ";resourceType=auto" + ";bcnEmulation=none" + ";bcnEmulationType=compute" + ";bcnEmulationCache=0" + ";gpuName=Device";
+     public static final String DEFAULT_DDRAWRAPPER = "none";
+diff --git a/app/src/main/java/com/winlator/cmod/core/CrashLogger.java b/app/src/main/java/com/winlator/cmod/core/CrashLogger.java
+index 3a2c445..96db9b4 100644
+--- a/app/src/main/java/com/winlator/cmod/core/CrashLogger.java
++++ b/app/src/main/java/com/winlator/cmod/core/CrashLogger.java
+@@ -1,7 +1,5 @@
+ package com.winlator.cmod.core;
+ 
+-import android.app.ActivityManager;
+-import android.app.ApplicationExitInfo;
+ import android.content.Context;
+ import android.content.SharedPreferences;
+ import android.content.pm.PackageInfo;
+@@ -10,25 +8,35 @@ import android.os.Build;
+ import androidx.preference.PreferenceManager;
+ 
+ import java.io.File;
++import java.io.FileInputStream;
+ import java.io.FileOutputStream;
+-import java.io.PrintWriter;
+-import java.io.StringWriter;
+ import java.nio.charset.StandardCharsets;
+ import java.text.SimpleDateFormat;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.Comparator;
+ import java.util.Date;
+ import java.util.List;
+ import java.util.Locale;
+ 
+ /**
+- * YCF: single crash report. Regular debug/wine/box64/fex log files are switched off; on any
+- * crash exactly ONE readable file (crash_latest.txt) is written, replacing the previous one.
++ * YCF: per-game launch log. One small text file per game launch (newest 10 kept) with the shortcut name,
++ * container, time, duration, exit code / reason and the tail (about 200 KB) of the Wine/guest output.
++ * App (Java) crashes are NOT recorded here. "No window / no progress" is a heuristic: the session ended
++ * without any application window ever drawing a frame.
+  */
+ public final class CrashLogger {
+-    private static final int MAX_LINES = 200;
+-    private static final int MAX_LINE_LENGTH = 600;
++    public static final String STATUS_ERROR = "Exited with an error";
++    public static final String STATUS_NORMAL = "Exited normally";
++    public static final String STATUS_HANG = "No window / no progress (possible hang)";
++    public static final String STATUS_RUNNING = "Running (no end recorded)";
++
++    private static final int MAX_ENTRIES = 10;
++    private static final int MAX_TAIL_CHARS = 200 * 1024;
++    private static final int MAX_LINE_LENGTH = 2000;
+     private static final String PREFS = "ycf_crash_session";
++    private static final String STATUS_PREFIX = "Status: ";
+     private static final String[] LOG_PREF_KEYS = {
+             "enable_wine_debug", "enable_winlator_logs", "enable_box64_logs",
+             "enable_fexcore_logs", "enable_logs"
+@@ -36,13 +44,18 @@ public final class CrashLogger {
+ 
+     private static final ArrayDeque<String> output = new ArrayDeque<>();
+     private static final ArrayList<String> steps = new ArrayList<>();
++    private static int outputChars = 0;
+     private static volatile String launchedExe = "";
+     private static volatile String launchSummary = "";
+-    private static volatile boolean handlerInstalled = false;
++    private static volatile String gameName = "";
++    private static volatile String containerName = "";
++    private static volatile long startMs = 0;
++    private static volatile File sessionFile = null;
++    private static volatile boolean framesSeen = false;
+     private static volatile boolean outputAttached = false;
+     private static volatile boolean stopRequested = false;
++    private static volatile boolean finished = true;
+     private static Context appContext;
+-    private static Thread.UncaughtExceptionHandler previousHandler;
+ 
+     private CrashLogger() {}
+ 
+@@ -50,9 +63,9 @@ public final class CrashLogger {
+         if (context == null) return;
+         appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+         forceRegularLogsOff(appContext);
+-        installHandler();
+         try {
+-            checkPreviousProcessExit(appContext);
++            new File(new File(appContext.getFilesDir(), "crash"), "crash_latest.txt").delete();
++            relabelInterruptedSession();
+         } catch (Throwable ignored) {
+         }
+     }
+@@ -72,36 +85,32 @@ public final class CrashLogger {
+         }
+     }
+ 
+-    public static synchronized void installHandler() {
+-        Thread.UncaughtExceptionHandler current = Thread.getDefaultUncaughtExceptionHandler();
+-        if (handlerInstalled && current != null && current.getClass().getName().contains("CrashLogger")) return;
+-        previousHandler = current;
+-        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+-            try {
+-                writeCrash("Uncaught Java exception in thread \"" + thread.getName() + "\"", null, throwable);
+-            } catch (Throwable ignored) {
+-            }
+-            if (previousHandler != null) previousHandler.uncaughtException(thread, throwable);
+-        });
+-        handlerInstalled = true;
+-    }
++    /** Kept for old callers; app crashes are no longer recorded. */
++    public static void installHandler() {}
+ 
+     // ---------------------------------------------------------------- session data
+ 
+-    public static void beginSession(String exe, String summary) {
++    public static void beginSession(String exe, String summary, String game, String container) {
+         synchronized (CrashLogger.class) {
+             launchedExe = exe != null ? exe : "";
+             launchSummary = summary != null ? summary : "";
+-            steps.clear();
+-            output.clear();
++            gameName = game != null && !game.isEmpty() ? game : (launchedExe.isEmpty() ? "(unknown)" : launchedExe);
++            containerName = container != null ? container : "";
++            startMs = System.currentTimeMillis();
++            framesSeen = false;
+             stopRequested = false;
+-        }
+-        if (appContext != null) {
+-            appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+-                    .putBoolean("active", true)
+-                    .putString("exe", launchedExe)
+-                    .putString("summary", launchSummary)
+-                    .apply();
++            finished = false;
++            steps.clear();
++            synchronized (output) {
++                output.clear();
++                outputChars = 0;
++            }
++            if (appContext != null) {
++                sessionFile = new File(getDir(appContext), "game_" + startMs + ".txt");
++                appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("file", sessionFile.getName()).apply();
++                writeEntry(STATUS_RUNNING, null);
++                prune();
++            }
+         }
+     }
+ 
+@@ -116,8 +125,9 @@ public final class CrashLogger {
+         if (line == null) return;
+         if (line.length() > MAX_LINE_LENGTH) line = line.substring(0, MAX_LINE_LENGTH) + "…";
+         synchronized (output) {
+-            if (output.size() >= MAX_LINES) output.removeFirst();
+             output.addLast(line);
++            outputChars += line.length() + 1;
++            while (outputChars > MAX_TAIL_CHARS && output.size() > 1) outputChars -= output.removeFirst().length() + 1;
+         }
+     }
+ 
+@@ -135,31 +145,51 @@ public final class CrashLogger {
+         }
+     }
+ 
+-    public static void markStopRequested() { stopRequested = true; }
++    /** Called when an application window draws its first frame. */
++    public static void markFrames() { framesSeen = true; }
+ 
+-    /** Called when the guest process ends. Writes the report only for an abnormal exit. */
++    /** User or app asked the game to stop: save what we have now, in case the process never reports back. */
++    public static void markStopRequested() {
++        stopRequested = true;
++        synchronized (CrashLogger.class) {
++            if (!finished && sessionFile != null) writeEntry(framesSeen ? STATUS_RUNNING : STATUS_HANG, null);
++        }
++    }
++
++    /** Called when the guest process ends. */
+     public static void onGuestExit(int status) {
+-        boolean abnormal = status != 0 && !stopRequested;
+-        if (appContext != null) {
+-            appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("active", false).apply();
++        synchronized (CrashLogger.class) {
++            if (finished || appContext == null) return;
++            finished = true;
++            String result;
++            if (!framesSeen) result = STATUS_HANG;
++            else if (status != 0 && !stopRequested) result = STATUS_ERROR;
++            else result = STATUS_NORMAL;
++            writeEntry(result, status);
++            appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("file").apply();
+         }
+-        if (abnormal) writeCrash("Guest process exited abnormally", status, null);
+     }
+ 
+-    // ---------------------------------------------------------------- file
++    // ---------------------------------------------------------------- files
+ 
+-    public static File getFile(Context context) {
+-        File dir = new File(context.getFilesDir(), "crash");
++    private static File getDir(Context context) {
++        File dir = new File(new File(context.getFilesDir(), "crash"), "games");
+         if (!dir.isDirectory()) dir.mkdirs();
+-        return new File(dir, "crash_latest.txt");
++        return dir;
++    }
++
++    /** Newest first. */
++    public static List<File> list(Context context) {
++        File[] files = getDir(context).listFiles((d, n) -> n.startsWith("game_") && n.endsWith(".txt"));
++        if (files == null) return new ArrayList<>();
++        Arrays.sort(files, Comparator.comparing(File::getName).reversed());
++        return new ArrayList<>(Arrays.asList(files));
+     }
+ 
+-    public static String read(Context context) {
++    public static String read(File file) {
+         try {
+-            File file = getFile(context);
+-            if (!file.isFile()) return null;
+-            byte[] data = new byte[(int) Math.min(file.length(), 512 * 1024)];
+-            try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
++            byte[] data = new byte[(int) Math.min(file.length(), 600 * 1024)];
++            try (FileInputStream in = new FileInputStream(file)) {
+                 int off = 0;
+                 while (off < data.length) {
+                     int n = in.read(data, off, data.length - off);
+@@ -173,55 +203,67 @@ public final class CrashLogger {
+         }
+     }
+ 
+-    public static boolean delete(Context context) {
+-        return getFile(context).delete();
++    /** First lines of an entry for the list: {title, status, time}. */
++    public static String[] summary(File file) {
++        String text = read(file);
++        String[] out = {file.getName(), "", ""};
++        if (text == null) return out;
++        for (String line : text.split("\n", 12)) {
++            if (line.startsWith("Game: ")) out[0] = line.substring(6);
++            else if (line.startsWith(STATUS_PREFIX)) out[1] = line.substring(STATUS_PREFIX.length());
++            else if (line.startsWith("Time: ")) out[2] = line.substring(6);
++        }
++        return out;
++    }
++
++    public static boolean delete(File file) { return file.delete(); }
++
++    private static void prune() {
++        List<File> files = list(appContext);
++        for (int i = MAX_ENTRIES; i < files.size(); i++) files.get(i).delete();
+     }
+ 
+-    public static synchronized void writeCrash(String reason, Integer exitCode, Throwable throwable) {
+-        if (appContext == null) return;
+-        StringBuilder sb = new StringBuilder(8192);
+-        sb.append("=== YCF Win crash report ===\n");
+-        sb.append("Time: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date())).append('\n');
+-        sb.append("Reason: ").append(reason).append('\n');
+-        appendCommon(sb);
+-        sb.append("Launched exe: ").append(launchedExe.isEmpty() ? "(none yet)" : launchedExe).append('\n');
++    private static void writeEntry(String status, Integer exitCode) {
++        if (appContext == null || sessionFile == null) return;
++        long now = System.currentTimeMillis();
++        StringBuilder sb = new StringBuilder(16384);
++        sb.append("=== YCF Win game log ===\n");
++        sb.append("Game: ").append(gameName).append('\n');
++        sb.append("Container: ").append(containerName.isEmpty() ? "(unknown)" : containerName).append('\n');
++        sb.append("Time: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date(startMs))).append('\n');
++        sb.append("Duration: ").append((now - startMs) / 1000).append(" s\n");
++        sb.append(STATUS_PREFIX).append(status).append('\n');
+         if (exitCode != null) sb.append("Exit code: ").append(exitCode).append(describeSignal(exitCode)).append('\n');
++        sb.append("Window drawn: ").append(framesSeen ? "yes" : "no").append('\n');
++        sb.append("Launched exe: ").append(launchedExe.isEmpty() ? "(none)" : launchedExe).append('\n');
++        appendCommon(sb);
+         sb.append("\n--- Container / launch settings ---\n").append(launchSummary.isEmpty() ? "(none)\n" : launchSummary + "\n");
+         sb.append("\n--- Steps ---\n");
+         for (String s : steps) sb.append(s).append('\n');
+-        if (throwable != null) {
+-            StringWriter sw = new StringWriter();
+-            throwable.printStackTrace(new PrintWriter(sw));
+-            sb.append("\n--- Java stack trace ---\n").append(sw).append('\n');
+-        }
+-        sb.append("\n--- Last process output (stdout/stderr, up to ").append(MAX_LINES).append(" lines) ---\n");
++        sb.append("\n--- Wine / guest output (tail) ---\n");
+         synchronized (output) {
+             if (output.isEmpty()) sb.append("(empty)\n");
+             for (String line : output) sb.append(line).append('\n');
+         }
+-        writeFile(sb.toString());
++        writeFile(sessionFile, sb.toString());
+     }
+ 
+     private static void appendCommon(StringBuilder sb) {
+         try {
+             PackageInfo info = appContext.getPackageManager().getPackageInfo(appContext.getPackageName(), 0);
+-            long code = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+-            sb.append("App: ").append(info.versionName).append(" (").append(code).append(")\n");
++            sb.append("App: ").append(info.versionName).append('\n');
+         } catch (Throwable t) {
+             sb.append("App: unknown\n");
+         }
+         sb.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+-                .append(" | Android ").append(Build.VERSION.RELEASE).append(" (SDK ").append(Build.VERSION.SDK_INT).append(")")
+-                .append(" | ABI ").append(Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "?").append('\n');
++                .append(" | Android ").append(Build.VERSION.RELEASE).append('\n');
+     }
+ 
+-    private static void writeFile(String text) {
++    private static void writeFile(File file, String text) {
+         try {
+-            File file = getFile(appContext);
+-            File tmp = new File(file.getParentFile(), "crash_latest.tmp");
++            File tmp = new File(file.getParentFile(), file.getName() + ".tmp");
+             try (FileOutputStream out = new FileOutputStream(tmp)) {
+                 out.write(text.getBytes(StandardCharsets.UTF_8));
+-                out.getFD().sync();
+             }
+             if (!tmp.renameTo(file)) {
+                 file.delete();
+@@ -231,62 +273,18 @@ public final class CrashLogger {
+         }
+     }
+ 
+-    // ---------------------------------------------------------------- previous process death
+-
+-    /** Native crashes / OOM kills never reach the Java handler: look at why the last process ended. */
+-    private static void checkPreviousProcessExit(Context context) {
+-        if (Build.VERSION.SDK_INT < 30) return;
+-        ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+-        if (am == null) return;
+-        List<ApplicationExitInfo> list = am.getHistoricalProcessExitReasons(context.getPackageName(), 0, 3);
+-        if (list == null || list.isEmpty()) return;
+-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+-        long handled = prefs.getLong("handled_exit_ts", 0);
+-        ApplicationExitInfo info = list.get(0);
+-        if (info.getTimestamp() <= handled) return;
+-        prefs.edit().putLong("handled_exit_ts", info.getTimestamp()).apply();
+-
+-        int reason = info.getReason();
+-        boolean sessionWasActive = prefs.getBoolean("active", false);
+-        boolean report = reason == ApplicationExitInfo.REASON_CRASH_NATIVE
+-                || reason == ApplicationExitInfo.REASON_ANR
+-                || reason == ApplicationExitInfo.REASON_INITIALIZATION_FAILURE
+-                || ((reason == ApplicationExitInfo.REASON_LOW_MEMORY
+-                || reason == ApplicationExitInfo.REASON_SIGNALED
+-                || reason == ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE) && sessionWasActive);
+-        if (!report) {
+-            prefs.edit().putBoolean("active", false).apply();
+-            return;
+-        }
+-        launchedExe = prefs.getString("exe", "");
+-        launchSummary = prefs.getString("summary", "");
+-        prefs.edit().putBoolean("active", false).apply();
+-
+-        StringBuilder extra = new StringBuilder();
+-        extra.append("Previous app process ended unexpectedly.\n");
+-        extra.append("Exit reason: ").append(reasonName(reason)).append(" (status ").append(info.getStatus()).append(")\n");
+-        extra.append("Description: ").append(info.getDescription()).append('\n');
+-        extra.append("Process died at: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(new Date(info.getTimestamp()))).append('\n');
+-        extra.append("Memory at death: PSS ").append(info.getPss() / 1024).append(" MB, RSS ").append(info.getRss() / 1024).append(" MB\n");
+-        synchronized (CrashLogger.class) {
+-            steps.clear();
+-            steps.add(extra.toString().trim());
+-            output.clear();
+-        }
+-        writeCrash("Previous session ended: " + reasonName(reason), null, null);
+-    }
+-
+-    private static String reasonName(int reason) {
+-        if (Build.VERSION.SDK_INT < 30) return String.valueOf(reason);
+-        switch (reason) {
+-            case ApplicationExitInfo.REASON_CRASH_NATIVE: return "native crash (SIGSEGV/SIGABRT in app or renderer)";
+-            case ApplicationExitInfo.REASON_ANR: return "app not responding (ANR)";
+-            case ApplicationExitInfo.REASON_LOW_MEMORY: return "killed for low memory";
+-            case ApplicationExitInfo.REASON_SIGNALED: return "killed by signal";
+-            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "excessive resource usage";
+-            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "initialization failure";
+-            default: return "reason " + reason;
+-        }
++    /** A game session whose app process died before reporting an end: mark it clearly. */
++    private static void relabelInterruptedSession() {
++        SharedPreferences prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
++        String name = prefs.getString("file", null);
++        if (name == null) return;
++        prefs.edit().remove("file").apply();
++        File file = new File(getDir(appContext), name);
++        String text = read(file);
++        if (text == null) return;
++        String relabeled = text.replace(STATUS_PREFIX + STATUS_RUNNING,
++                STATUS_PREFIX + "Interrupted (app was closed or killed while the game was running)");
++        if (!relabeled.equals(text)) writeFile(file, relabeled);
+     }
+ 
+     private static String describeSignal(int code) {
+diff --git a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
+index 189d7d5..5a2f04e 100644
+--- a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
++++ b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
+@@ -107,7 +107,7 @@ public class FEXCorePresetManager {
+         presets.add(new FEXCorePreset(FEXCorePreset.INTERMEDIATE, context.getString(R.string.intermediate)));
+         presets.add(new FEXCorePreset(FEXCorePreset.PERFORMANCE, context.getString(R.string.performance)));
+         presets.add(new FEXCorePreset(FEXCorePreset.EXTREME, context.getString(R.string.extreme)));
+-        presets.add(new FEXCorePreset(XTREAM_PLUS_ID, "xtream plus"));
++        presets.add(new FEXCorePreset(XTREAM_PLUS_ID, "Extreme Plus"));
+         for (String[] preset : customPresetsIterator(context)) presets.add(new FEXCorePreset(preset[0], preset[1]));
+         return presets;
+     }
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java b/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
 index dc17ab0..532810c 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
@@ -61,7 +529,7 @@ index d37ed20..727477d 100644
                          ? withStickFeedbackAlpha(getThemeColor(), 235) : withAlpha(getThemeColor(), active ? 235 : 190);
                  int spokeColor = withAlpha(getThemeColor(), 200);
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
-index e88dded..b79d9b0 100644
+index e88dded..9b746ae 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
 @@ -203,6 +203,56 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
@@ -131,7 +599,19 @@ index e88dded..b79d9b0 100644
                  JSONObject elementJSONObject = elementsJSONArray.getJSONObject(i);
                  ControlElement element = new ControlElement(inputControlsView);
                  element.setType(ControlElement.Type.valueOf(elementJSONObject.getString("type")));
-@@ -263,6 +315,10 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
+@@ -253,16 +305,20 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
+                 if (elementJSONObject.has("mouseMoveMode")) element.setMouseMoveMode(elementJSONObject.getBoolean("mouseMoveMode"));
+                 if (elementJSONObject.has("customIconPath")) element.setCustomIconPath(elementJSONObject.getString("customIconPath"));
+ 
+-                boolean hasGamepadBinding = true;
++                boolean hasGamepadBinding = false;
+                 JSONArray bindingsJSONArray = elementJSONObject.getJSONArray("bindings");
+                 for (int j = 0; j < bindingsJSONArray.length(); j++) {
+                     Binding binding = Binding.fromString(bindingsJSONArray.getString(j));
+                     element.setBindingAt(j, Binding.fromString(bindingsJSONArray.getString(j)));
+-                    if (!binding.isGamepad()) hasGamepadBinding = false;
++                    if (binding.isGamepad()) hasGamepadBinding = true;
+                 }
  
                  if (!virtualGamepad && hasGamepadBinding) virtualGamepad = true;
                  elements.add(element);
@@ -165,11 +645,84 @@ index f56c39d..f8a91e7 100644
              int newId = ++maxProfileId;
              File newFile = ControlsProfile.getProfileFile(context, newId);
              data.put("id", newId);
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+index 52e1f58..09ad637 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+@@ -251,7 +251,7 @@ private class ContainerEditorStateV2(
+     var dxvkVersion by mutableStateOf(readConfig(wrapperConfig, "version", ',').ifBlank { DefaultVersion.DXVK })
+     var vkd3dVersion by mutableStateOf(readConfig(wrapperConfig, "vkd3dVersion", ',').ifBlank { DefaultVersion.VKD3D })
+     var vkd3dLevel by mutableStateOf(readConfig(wrapperConfig, "vkd3dLevel", ',').ifBlank { "12_1" })
+-    var frameRate by mutableStateOf(readConfig(wrapperConfig, "framerate", ',').ifBlank { "0" })
++    var frameRate by mutableStateOf(readConfig(wrapperConfig, "framerate", ',').ifBlank { "60" })
+     var maxFrameLatency by mutableStateOf(readConfig(wrapperConfig, "maxFrameLatency", ',') == "1")
+     var async by mutableStateOf(readConfig(wrapperConfig, "async", ',') == "1")
+     var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
+@@ -1067,18 +1067,6 @@ private fun ContainerCategoryV2(
+                 SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) {
+                     s.resourceType = it; s.graphics("resourceType", it)
+                 }
+-                SettingsDivider()
+-                SettingChoice(uiStr(R.string.ui_bcn_emulation), s.bcn, listOf("none", "partial", "full", "auto")) {
+-                    s.bcn = it; s.graphics("bcnEmulation", it)
+-                }
+-                SettingsDivider()
+-                SettingChoice(uiStr(R.string.ui_bcn_emulation_type), s.bcnType, listOf("software", "compute")) {
+-                    s.bcnType = it; s.graphics("bcnEmulationType", it)
+-                }
+-                SettingsDivider()
+-                SettingToggle(uiStr(R.string.ui_bcn_emulation_cache), s.bcnCache) {
+-                    s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0")
+-                }
+             }
+         }
+ 
+@@ -1129,10 +1117,6 @@ private fun ContainerCategoryV2(
+                         SettingsDivider()
+                         SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
+                     }
+-                    SettingsDivider()
+-                    DDrawWrapperChoice(s.ddrawWrapper) {
+-                        s.ddrawWrapper = it; s.wrapperValue("ddrawrapper", it)
+-                    }
+                 }
+             }
+             SettingsCard {
+@@ -1149,7 +1133,7 @@ private fun ContainerCategoryV2(
+                     SettingsDivider()
+                     SettingToggle(uiStr(R.string.ui_force_ssbs_cpu_speed_fix), s.forceSsbs) { s.forceSsbs = it }
+                 }
+-                if (!arm64 || s.emulator == "WOWBox64") {
++                if (!arm64) {
+                     catalog?.let { c ->
+                         val type = if (arm64) "WOWBox64" else "Box64"
+                         val versions = if (arm64) c.wow else c.box
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
+index 12bbb22..a119eff 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
+@@ -59,7 +59,7 @@ internal fun ContainerWrapperInline(containerId: Int, callbacks: ContainerInline
+     var dxvkVersion by remember { mutableStateOf(initial["version"].orEmpty().ifBlank { DefaultVersion.DXVK }) }
+     var vkd3dVersion by remember { mutableStateOf(initial["vkd3dVersion"].orEmpty().ifBlank { DefaultVersion.VKD3D }) }
+     var vkd3dLevel by remember { mutableStateOf(initial["vkd3dLevel"] ?: "12_1") }
+-    var frameRate by remember { mutableStateOf(initial["framerate"] ?: "0") }
++    var frameRate by remember { mutableStateOf(initial["framerate"]?.ifBlank { "60" } ?: "60") }
+     var maxLatency by remember { mutableStateOf(initial["maxFrameLatency"] == "1") }
+     var asyncShaders by remember { mutableStateOf(initial["async"] == "1") }
+     var asyncCache by remember { mutableStateOf(initial["asyncCache"] == "1") }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
-index 7c82040..6f1b8a4 100644
+index 7c82040..f79346f 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
-@@ -27,6 +27,9 @@ import androidx.compose.foundation.lazy.items
+@@ -1,6 +1,7 @@
+ package com.winlator.cmod.ui.filemanager
+ 
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.isActive
+ import com.winlator.cmod.ui.uiStr
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+@@ -27,6 +28,9 @@ import androidx.compose.foundation.lazy.items
  import androidx.compose.material.icons.Icons
  import androidx.compose.material.icons.outlined.Add
  import androidx.compose.material.icons.outlined.Check
@@ -179,7 +732,7 @@ index 7c82040..6f1b8a4 100644
  import androidx.compose.material.icons.outlined.ContentCopy
  import androidx.compose.material.icons.outlined.ContentCut
  import androidx.compose.material.icons.outlined.ContentPaste
-@@ -155,6 +158,9 @@ interface FileManagerCallbacks {
+@@ -155,6 +159,9 @@ interface FileManagerCallbacks {
      fun onRenameFile(path: String)
      fun onDeleteFile(path: String)
      fun onPasteClick()
@@ -189,7 +742,7 @@ index 7c82040..6f1b8a4 100644
  }
  
  // Reserved DriveOptionUiModel id for the "Add External Storage / Scan again" row — it triggers a
-@@ -169,6 +175,8 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+@@ -169,6 +176,8 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
      val landscape = configuration.screenWidthDp > configuration.screenHeightDp
      val activity = LocalContext.current as? MainActivity
      var driveSheetOpen by remember { mutableStateOf(false) }
@@ -198,7 +751,7 @@ index 7c82040..6f1b8a4 100644
  
      Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
          if (landscape) {
-@@ -177,6 +185,28 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+@@ -177,6 +186,28 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
              // The existing MainActivity toolbar owns portrait navigation.
          }
  
@@ -227,7 +780,7 @@ index 7c82040..6f1b8a4 100644
          Row(
              modifier = Modifier
                  .fillMaxWidth()
-@@ -254,7 +284,15 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
+@@ -254,7 +285,15 @@ internal fun FileManagerScreen(model: FileManagerModel, callbacks: FileManagerCa
                      contentPadding = PaddingValues(bottom = 92.dp + navClearance)
                  ) {
                      items(model.entries, key = { it.path }) { entry ->
@@ -244,7 +797,7 @@ index 7c82040..6f1b8a4 100644
                          HorizontalDivider(
                              modifier = Modifier.padding(start = 73.dp),
                              color = dividerColor()
-@@ -320,22 +358,34 @@ private fun StorageMeter(path: String, usedText: String, percent: Int, modifier:
+@@ -320,22 +359,34 @@ private fun StorageMeter(path: String, usedText: String, percent: Int, modifier:
  // file, or long-pressing any row, opens a small list right where it was tapped.
  @OptIn(ExperimentalFoundationApi::class)
  @Composable
@@ -282,7 +835,7 @@ index 7c82040..6f1b8a4 100644
              Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                  FileIcon(entry, Modifier.size(30.dp))
              }
-@@ -366,6 +416,11 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
+@@ -366,6 +417,11 @@ private fun FileRow(entry: FileEntryUiModel, callbacks: FileManagerCallbacks) {
              shape = WinZShapes.Medium,
              containerColor = MaterialTheme.colorScheme.surface
          ) {
@@ -294,6 +847,57 @@ index 7c82040..6f1b8a4 100644
              if (entry.isExecutable) {
                  DropdownMenuItem(
                      text = { Text(uiStr(R.string.ui_run_open)) },
+@@ -416,13 +472,50 @@ private fun entryDetails(entry: FileEntryUiModel): String {
+     }
+     return if (entry.isDirectory) {
+         val count = remember(entry.path) { File(entry.path).list()?.size ?: 0 }
++        val cacheKey = entry.path + "|" + entry.lastModified
++        // Computed off the main thread; the effect is cancelled when the row leaves the screen / folder.
++        val bytes by produceState(initialValue = folderSizeCache[cacheKey] ?: -1L, cacheKey) {
++            if (value < 0L) {
++                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
++                    val ctx = coroutineContext
++                    computeFolderSize(File(entry.path)) { ctx.isActive }
++                }
++                if (result >= 0L) {
++                    folderSizeCache[cacheKey] = result
++                    value = result
++                }
++            }
++        }
+         "Folder  •  $count" + (if (count == 1) " item" else " items") +
++                "  •  " + (if (bytes < 0L) "…" else formatSize(bytes)) +
+                 (if (dateText.isEmpty()) "" else "  •  $dateText")
+     } else {
+         formatSize(entry.sizeBytes) + (if (dateText.isEmpty()) "" else "  •  $dateText")
+     }
+ }
+ 
++private val folderSizeCache = java.util.concurrent.ConcurrentHashMap<String, Long>()
++
++// Iterative walk (no recursion, symlinks skipped). Returns -1 when cancelled.
++private fun computeFolderSize(root: File, active: () -> Boolean): Long {
++    var total = 0L
++    val pending = java.util.ArrayDeque<File>()
++    pending.add(root)
++    while (pending.isNotEmpty()) {
++        if (!active()) return -1L
++        val dir = pending.removeLast()
++        val children = dir.listFiles() ?: continue
++        for (child in children) {
++            if (child.isDirectory) {
++                if (child.canonicalPath == child.absolutePath) pending.add(child)
++            } else {
++                total += child.length()
++            }
++        }
++    }
++    return total
++}
++
+ private fun formatSize(size: Long): String {
+     if (size < 1024) return "$size B"
+     val z = (63 - java.lang.Long.numberOfLeadingZeros(size)) / 10
 diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
 index 3040356..d8a6037 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
@@ -454,6 +1058,288 @@ index 69e75f4..64711d2 100644
          var autoCenter by remember(element) { mutableStateOf(element.isWheelAutoCenter) }
          Row(verticalAlignment = Alignment.CenterVertically) {
              Column(modifier = Modifier.weight(1f)) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt b/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
+index 68a5d22..ffc8cfc 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
+@@ -39,11 +39,11 @@ internal val LocalArtworkMotionPaused = compositionLocalOf { false }
+ internal fun rememberArtworkMotionEnabled(): Boolean {
+     val context = LocalContext.current
+     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context.applicationContext) }
+-    var enabled by remember { mutableStateOf(prefs.getBoolean("animated_artwork", true)) }
++    var enabled by remember { mutableStateOf(prefs.getBoolean("animated_artwork", false)) }
+     DisposableEffect(prefs) {
+         val listener = SharedPreferences.OnSharedPreferenceChangeListener { changed, key ->
+             if (key == "animated_artwork") {
+-                enabled = changed.getBoolean("animated_artwork", true)
++                enabled = changed.getBoolean("animated_artwork", false)
+             }
+         }
+         prefs.registerOnSharedPreferenceChangeListener(listener)
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
+index 96d3f24..6a425fc 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
+@@ -170,54 +170,9 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+     val configuration = LocalConfiguration.current
+     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
+     val activity = context as? MainActivity
+-    var updateNotice by remember { mutableStateOf<UpstreamUpdates.AvailableUpdate?>(null) }
+-    var openedUpdater by remember { mutableStateOf(false) }
+     var showHidden by remember { mutableStateOf(HiddenSettings.isShown(context)) }
+     var showCrashLog by remember { mutableStateOf(false) }
+-    LaunchedEffect(activity) {
+-        val host = activity ?: return@LaunchedEffect
+-        if (ActionsUpdateService.state.value.active) return@LaunchedEffect
+-        val development = PreferenceManager.getDefaultSharedPreferences(host)
+-            .getBoolean("app_update_development", false)
+-        try {
+-            val available = UpstreamUpdates.available(host, development)
+-            val prefs = PreferenceManager.getDefaultSharedPreferences(host)
+-            if (available != null && !openedUpdater && !host.isFinishing && !host.isDestroyed &&
+-                !ActionsUpdateService.state.value.active &&
+-                ActionsUpdateService.state.value.update?.key != available.key &&
+-                prefs.getString("app_update_notice_key", "") != available.key) {
+-                updateNotice = available
+-                prefs.edit().putString("app_update_notice_key", available.key).apply()
+-            }
+-        } catch (e: CancellationException) {
+-            throw e
+-        } catch (_: Exception) {
+-            // Settings stays usable offline or when the update endpoint is unavailable.
+-        }
+-    }
+     if (showCrashLog) CrashLogDialog(context) { showCrashLog = false }
+-    updateNotice?.let { available ->
+-        AlertDialog(
+-            onDismissRequest = { updateNotice = null },
+-            icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+-            title = { Text("Update available") },
+-            text = {
+-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+-                    Text(available.title, style = MaterialTheme.typography.titleMedium)
+-                    Text(available.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+-                    if (available.downloadSize > 0) Text(UpstreamUpdates.sizeText(available.downloadSize), style = MaterialTheme.typography.titleLarge)
+-                }
+-            },
+-            confirmButton = {
+-                Button(onClick = {
+-                    updateNotice = null
+-                    openedUpdater = true
+-                    activity?.let { UpstreamUpdates.show(it, onDismiss = {}, initial = available) }
+-                }) { Text("View update") }
+-            },
+-            dismissButton = { TextButton(onClick = { updateNotice = null }) { Text("Later") } }
+-        )
+-    }
+     val storage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+         if (result.data?.getStringExtra("storage_action") == "containers") activity?.navigateToMainDestination(R.id.main_menu_containers)
+     }
+@@ -278,26 +233,6 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+             item("winlator-path") { NavigationRow(Icons.Outlined.Storage, uiStr(R.string.ui_winlator_path), model.winlatorPath, callbacks::onChooseWinlatorPath) }
+             item("shortcut-path") { NavigationRow(Icons.Outlined.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, callbacks::onChooseShortcutPath) }
+ 
+-            item("library-title") { SectionTitle(uiStr(R.string.ui_library)) }
+-            item("library-artwork") {
+-                GroupCard {
+-                    ToggleRow(
+-                        uiStr(R.string.ui_download_game_artwork_automatically),
+-                        model.autoDownloadGameArtwork,
+-                        null
+-                    ) { callbacks.onBooleanChanged("auto_download_game_artwork", it) }
+-                    GroupDivider()
+-                    ToggleRow(
+-                        uiStr(R.string.ui_game_saves_for_all_shortcuts),
+-                        model.gameSavesAllShortcuts,
+-                        null
+-                    ) { callbacks.onBooleanChanged("game_saves_all_shortcuts", it) }
+-                    GroupDivider()
+-                    ToggleRow(uiStr(R.string.ui_animated_artwork), com.winlator.cmod.ui.library.rememberArtworkMotionEnabled()) {
+-                        callbacks.onBooleanChanged("animated_artwork", it)
+-                    }
+-                }
+-            }
+             }
+ 
+             item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
+@@ -347,26 +282,15 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+                 }
+             }
+             item("labs") {
+-                NavigationRow(Icons.Outlined.Memory, uiStr(R.string.ui_labs), null) {
+-                    context.startActivity(Intent(context, WinlatorLabsActivity::class.java))
++                NavigationRow(Icons.Outlined.Memory, "GPU Benchmark", null) {
++                    context.startActivity(Intent(context, GpuTestsActivity::class.java))
+                 }
+             }
+ 
+-            item("about-title") { SectionTitle(uiStr(R.string.ui_about)) }
+-            item("app-updates") {
+-                NavigationRow(Icons.Outlined.Refresh, uiStr(R.string.ui_app_updates), uiStr(R.string.ui_check_for_upstream_updates)) {
+-                    openedUpdater = true
+-                    updateNotice = null
+-                    activity?.let { UpstreamUpdates.show(it) }
+-                }
+-            }
+-            item("about") {
+-                NavigationRow(Icons.Outlined.Info, uiStr(R.string.about), null) { activity?.showAboutDialog() }
+-            }
+             }
+ 
+             item("crash-logs") {
+-                NavigationRow(Icons.Outlined.Info, "Crash logs", "Last crash report (one file, replaced on each crash)") { showCrashLog = true }
++                NavigationRow(Icons.Outlined.Info, "Game logs", "Last 10 game launches: exit status and Wine output") { showCrashLog = true }
+             }
+ 
+             item("show-hidden") {
+@@ -795,42 +719,69 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
+ 
+ @Composable
+ private fun CrashLogDialog(context: Context, onDismiss: () -> Unit) {
+-    var text by remember { mutableStateOf(com.winlator.cmod.core.CrashLogger.read(context)) }
++    val logger = com.winlator.cmod.core.CrashLogger
++    var files by remember { mutableStateOf(logger.list(context)) }
++    var opened by remember { mutableStateOf<java.io.File?>(null) }
++    val openedFile = opened
++    val text = remember(openedFile) { openedFile?.let { logger.read(it) } }
+     AlertDialog(
+         onDismissRequest = onDismiss,
+-        title = { Text("Crash logs") },
++        title = { Text(if (openedFile == null) "Game logs" else logger.summary(openedFile)[0]) },
+         text = {
+-            val content = text
+-            if (content == null) {
+-                Text("No crash has been recorded.")
++            if (openedFile == null) {
++                if (files.isEmpty()) {
++                    Text("No game has been launched yet.")
++                } else {
++                    Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
++                        files.forEach { file ->
++                            val info = remember(file.name, file.lastModified()) { logger.summary(file) }
++                            Surface(
++                                onClick = { opened = file },
++                                modifier = Modifier.fillMaxWidth(),
++                                shape = RoundedCornerShape(12.dp),
++                                color = MaterialTheme.colorScheme.surfaceVariant
++                            ) {
++                                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
++                                    Text(info[0], style = MaterialTheme.typography.titleSmall, maxLines = 1)
++                                    Text(info[1], style = MaterialTheme.typography.bodySmall)
++                                    Text(info[2], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
++                                }
++                            }
++                        }
++                    }
++                }
+             } else {
+                 Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+-                    Text(content, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
++                    Text(text ?: "Could not read this log.", style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
+                 }
+             }
+         },
+         confirmButton = {
+             Row {
+-                if (text != null) {
++                if (openedFile != null && text != null) {
++                    val shown = text.takeLast(250_000)
+                     TextButton(onClick = {
+                         val send = Intent(Intent.ACTION_SEND).apply {
+                             type = "text/plain"
+-                            putExtra(Intent.EXTRA_SUBJECT, "YCF Win crash report")
+-                            putExtra(Intent.EXTRA_TEXT, text)
++                            putExtra(Intent.EXTRA_SUBJECT, "YCF Win game log")
++                            putExtra(Intent.EXTRA_TEXT, shown)
+                         }
+-                        context.startActivity(Intent.createChooser(send, "Share crash report").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
++                        context.startActivity(Intent.createChooser(send, "Share game log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                     }) { Text("Share") }
+                     TextButton(onClick = {
+                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+-                        cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", text))
++                        cm.setPrimaryClip(android.content.ClipData.newPlainText("game log", shown))
+                         android.widget.Toast.makeText(context, "Copied", android.widget.Toast.LENGTH_SHORT).show()
+                     }) { Text("Copy") }
+                     TextButton(onClick = {
+-                        com.winlator.cmod.core.CrashLogger.delete(context)
+-                        text = null
++                        logger.delete(openedFile)
++                        files = logger.list(context)
++                        opened = null
+                     }) { Text("Delete") }
+                 }
+-                TextButton(onClick = onDismiss) { Text("Close") }
++                TextButton(onClick = { if (openedFile != null) opened = null else onDismiss() }) {
++                    Text(if (openedFile != null) "Back" else "Close")
++                }
+             }
+         }
+     )
+diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+index 6f742c1..01cfd32 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+@@ -270,7 +270,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
+     var dxvkVersion by mutableStateOf(readConfig(wrapperConfig, "version", ',').ifBlank { DefaultVersion.DXVK })
+     var vkd3dVersion by mutableStateOf(readConfig(wrapperConfig, "vkd3dVersion", ',').ifBlank { DefaultVersion.VKD3D })
+     var vkd3dLevel by mutableStateOf(readConfig(wrapperConfig, "vkd3dLevel", ',').ifBlank { "12_1" })
+-    var frameRate by mutableStateOf(readConfig(wrapperConfig, "framerate", ',').ifBlank { "0" })
++    var frameRate by mutableStateOf(readConfig(wrapperConfig, "framerate", ',').ifBlank { "60" })
+     var maxFrameLatency by mutableStateOf(readConfig(wrapperConfig, "maxFrameLatency", ',') == "1")
+     var async by mutableStateOf(readConfig(wrapperConfig, "async", ',') == "1")
+     var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
+@@ -299,6 +299,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
+     var relativeMouse by mutableStateOf(shortcut.getExtra("enableRelativeMouse", "0") == "1")
+     var hideCursor by mutableStateOf(shortcut.getExtra("hideCursor", "0") == "1")
+     var disableInternet by mutableStateOf(shortcut.getExtra("disableInternet", "0") == "1")
++    var dinputOverride by mutableStateOf(shortcut.getExtra("dinputOverride", "0") == "1")
+     var disableMouse by mutableStateOf(shortcut.getExtra("disableMouse", "0") == "1")
+     var simulatedTouch by mutableStateOf(shortcut.getExtra("simTouchScreen", "0") == "1")
+     var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology()) "1" else "0") == "1")
+@@ -1134,6 +1135,11 @@ private fun ShortcutCategoryV2(
+                             s.extra("frameGen", if (it) "1" else "0")
+                         }
+                     }
++                    SettingsDivider()
++                    SettingToggle("dinput / dinput8 (native, builtin)", s.dinputOverride) {
++                        s.dinputOverride = it
++                        s.extra("dinputOverride", if (it) "1" else "0")
++                    }
+                 }
+             }
+             if (showHidden) ShortcutGameSavesCard(s, context)
+@@ -1309,12 +1315,6 @@ private fun ShortcutCategoryV2(
+                 SettingToggle(uiStr(R.string.ui_disable_present_wait), s.disablePresentWait) { s.disablePresentWait = it; s.graphics("disablePresentWait", if (it) "1" else "0") }
+                 SettingsDivider()
+                 SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) { s.resourceType = it; s.graphics("resourceType", it) }
+-                SettingsDivider()
+-                SettingChoice(uiStr(R.string.ui_bcn_emulation), s.bcn, listOf("none", "partial", "full", "auto")) { s.bcn = it; s.graphics("bcnEmulation", it) }
+-                SettingsDivider()
+-                SettingChoice(uiStr(R.string.ui_bcn_emulation_type), s.bcnType, listOf("software", "compute")) { s.bcnType = it; s.graphics("bcnEmulationType", it) }
+-                SettingsDivider()
+-                SettingToggle(uiStr(R.string.ui_bcn_emulation_cache), s.bcnCache) { s.bcnCache = it; s.graphics("bcnEmulationCache", if (it) "1" else "0") }
+             }
+         }
+ 
+@@ -1359,8 +1359,6 @@ private fun ShortcutCategoryV2(
+                         SettingsDivider()
+                         SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
+                     }
+-                    SettingsDivider()
+-                    DDrawWrapperChoice(s.ddrawWrapper) { s.ddrawWrapper = it; s.wrapperValue("ddrawrapper", it) }
+                 } else {
+                     SettingsDivider()
+                     SettingToggle(uiStr(R.string.ui_csmt), s.csmt) { s.csmt = it; s.wrapperValue("csmt", if (it) "3" else "0") }
+@@ -1398,7 +1396,7 @@ private fun ShortcutCategoryV2(
+                         s.extra("forceSsbs", s.forceSsbs.ifEmpty { null })
+                     }
+                 }
+-                if (!s.arm64 || s.emulator == "WOWBox64") {
++                if (!s.arm64) {
+                     catalog?.let { c ->
+                         val versionCatalog = if (s.arm64) c.wow else c.box
+                         val type = if (s.arm64) "WOWBox64" else "Box64"
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
 index fa1b844..1944c5f 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
@@ -476,7 +1362,7 @@ index fa1b844..1944c5f 100644
  val DialogScrimColor = Color.Black.copy(alpha = 0.5f)
  @Composable fun isCompactDialogHeight() = LocalConfiguration.current.screenHeightDp < 480
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
-index 7f9e556..a383c6a 100644
+index 7f9e556..d64726e 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
 @@ -16,6 +16,9 @@ import androidx.compose.material3.Shapes
@@ -489,7 +1375,7 @@ index 7f9e556..a383c6a 100644
  import androidx.compose.material3.lightColorScheme
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.DisposableEffect
-@@ -45,17 +48,21 @@ import com.winlator.cmod.R
+@@ -45,31 +48,64 @@ import com.winlator.cmod.R
  enum class WinlatorThemeType(
      val id: String,
      private val nameKey: String,
@@ -504,7 +1390,7 @@ index 7f9e556..a383c6a 100644
      RED("red", "Red", R.string.ui_dark_interface_with_warm_red_accents),
 -    PURPLE("purple", "Purple", R.string.ui_dark_interface_with_rich_purple_accents);
 +    PURPLE("purple", "Purple", R.string.ui_dark_interface_with_rich_purple_accents),
-+    ANDROID17("android17", "Android 17", 0, "Android 17 Material look: deep navy, soft blue and big rounded cards"),
++    ANDROID17("android17", "Sky", 0, "Deep navy with soft sky-blue accents and rounded cards"),
 +    MATERIAL_YOU("material_you", "Material You", 0, "Colors taken from your wallpaper (Android 12 or newer)"),
 +    CUSTOM("custom", "Custom", 0, "Pick your own color with a gradient picker");
  
@@ -513,8 +1399,12 @@ index 7f9e556..a383c6a 100644
 +    val description: String get() = descriptionText ?: uiStr(descriptionId)
  
      companion object {
-         fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: BLACK
-@@ -64,12 +71,39 @@ enum class WinlatorThemeType(
+-        fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: BLACK
++        val visible: List<WinlatorThemeType> get() = listOf(MATERIAL_YOU, ANDROID17, WHITE, BLACK)
++
++        fun fromId(id: String?): WinlatorThemeType = visible.firstOrNull { it.id == id } ?: BLACK
+     }
+ }
  
  object WinlatorThemeManager {
      private const val PREF_KEY = "winlator_ui_theme"
@@ -554,7 +1444,7 @@ index 7f9e556..a383c6a 100644
          currentState.value = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.BLACK.id))
          initialized = true
      }
-@@ -176,6 +210,53 @@ internal fun winlatorColorScheme(theme: WinlatorThemeType): ColorScheme = when (
+@@ -176,6 +212,53 @@ internal fun winlatorColorScheme(theme: WinlatorThemeType): ColorScheme = when (
      WinlatorThemeType.BLUE -> BlueColors
      WinlatorThemeType.RED -> RedColors
      WinlatorThemeType.PURPLE -> PurpleColors
@@ -608,7 +1498,7 @@ index 7f9e556..a383c6a 100644
  }
  
  internal val WinlatorTypography = Typography(
-@@ -190,9 +271,10 @@ internal val WinlatorTypography = Typography(
+@@ -190,9 +273,10 @@ internal val WinlatorTypography = Typography(
  )
  
  internal val WinlatorShapes = Shapes(
@@ -622,7 +1512,7 @@ index 7f9e556..a383c6a 100644
  )
  
  @Composable
-@@ -252,7 +334,7 @@ private fun ConfigureComposeHostFocus() {
+@@ -252,7 +336,7 @@ private fun ConfigureComposeHostFocus() {
  private fun HideSystemBars(theme: WinlatorThemeType) {
      val activity = LocalContext.current.findActivity()
      val colors = winlatorColorScheme(theme)
@@ -631,7 +1521,7 @@ index 7f9e556..a383c6a 100644
          val window = activity?.window
          if (window != null) {
              WindowCompat.setDecorFitsSystemWindows(window, false)
-@@ -261,7 +343,7 @@ private fun HideSystemBars(theme: WinlatorThemeType) {
+@@ -261,7 +345,7 @@ private fun HideSystemBars(theme: WinlatorThemeType) {
              val controller = WindowInsetsControllerCompat(window, window.decorView)
              controller.hide(WindowInsetsCompat.Type.systemBars())
              controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -660,7 +1550,7 @@ index e0b9c27..4941c6f 100644
 +    @JvmStatic fun isLight(context: Context): Boolean = colors(context).background.luminance() > 0.5f
  }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
-index 0380271..02b70a1 100644
+index 0380271..8b1014e 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
 @@ -13,6 +13,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
@@ -687,6 +1577,15 @@ index 0380271..02b70a1 100644
  import androidx.compose.foundation.rememberScrollState
  import androidx.compose.foundation.shape.CircleShape
  import androidx.compose.foundation.shape.RoundedCornerShape
+@@ -48,7 +65,7 @@ fun WinlatorThemeChoices(
+     modifier: Modifier = Modifier
+ ) {
+     Column(modifier, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+-        WinlatorThemeType.values().forEach { theme ->
++        WinlatorThemeType.visible.forEach { theme ->
+             ThemeChoiceRow(
+                 theme = theme,
+                 selected = theme == selected,
 @@ -131,6 +148,7 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
      val context = LocalContext.current
      val current = WinlatorThemeManager.currentTheme()
@@ -807,3 +1706,41 @@ index 0380271..02b70a1 100644
 +    WinlatorThemeType.ANDROID17, WinlatorThemeType.MATERIAL_YOU, WinlatorThemeType.CUSTOM ->
 +        winlatorColorScheme(theme).let { ThemePreviewColors(it.background, it.surface, it.primary, it.outlineVariant) }
  }
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
+index c372ed5..391918f 100644
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
++++ b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
+@@ -533,6 +533,23 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+             CrashLogger.step("internet disabled for this launch (DNS/proxy/HTTP dlls)");
+         }
+ 
++        // YCF: shortcut-only dinput/dinput8 load order "native, then builtin" (n,b), merged without duplicates.
++        if (shortcut != null && "1".equals(shortcut.getExtra("dinputOverride", "0"))) {
++            StringBuilder merged = new StringBuilder();
++            String current = execEnvVars.get("WINEDLLOVERRIDES");
++            if (current != null) {
++                for (String part : current.split(";")) {
++                    String t = part.trim();
++                    if (t.isEmpty() || t.startsWith("dinput=") || t.startsWith("dinput8=")) continue;
++                    if (merged.length() > 0) merged.append(';');
++                    merged.append(t);
++                }
++            }
++            if (merged.length() > 0) merged.append(';');
++            merged.append("dinput=n,b;dinput8=n,b");
++            execEnvVars.put("WINEDLLOVERRIDES", merged.toString());
++        }
++
+         // Evaluate on every launch, even when the component DLL cache is unchanged.
+         if (container != null) {
+             com.winlator.cmod.core.VideoDecoderSettings.apply(execEnvVars,
+@@ -592,7 +609,8 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+                     || key.startsWith("ZINK") || key.startsWith("HODLL") || key.startsWith("DISPLAYX") || key.startsWith("GALLIUM"))
+                 summary.append("  ").append(entry).append('\n');
+         }
+-        CrashLogger.beginSession(guestExecutable, summary.toString());
++        CrashLogger.beginSession(guestExecutable, summary.toString(),
++                shortcut != null ? shortcut.name : null, container != null ? container.getName() : null);
+         CrashLogger.step("launching guest process");
+ 
+         return ProcessHelper.exec(command, execEnvVars.toStringArray(), rootDir, (status) -> {
