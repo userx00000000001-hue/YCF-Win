@@ -20,6 +20,23 @@ index 428d8b2..0000000
 +++ /dev/null
 @@ -1 +0,0 @@
 -{"id":4,"name":"PC Gamepad","cursorSpeed":1,"elements":[{"type":"D_PAD","shape":"CIRCLE","bindings":["KEY_UP","KEY_3","KEY_DOWN","KEY_LEFT"],"scale":0.75,"x":0.35922330617904663,"y":0.7993311285972595,"toggleSwitch":false,"text":"","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_F","NONE","NONE","NONE"],"scale":0.9,"x":0.7389843463897705,"y":0.7332776188850403,"toggleSwitch":false,"text":"X","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_X","NONE","NONE","NONE"],"scale":0.9,"x":0.7893950939178467,"y":0.6220735907554626,"toggleSwitch":false,"text":"Y","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_SPACE","NONE","NONE","NONE"],"scale":0.9,"x":0.7893950939178467,"y":0.8436455130577087,"toggleSwitch":false,"text":"A","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_CTRL_L","NONE","NONE","NONE"],"scale":0.9,"x":0.8398058414459229,"y":0.7332776188850403,"toggleSwitch":false,"text":"B","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["MOUSE_LEFT_BUTTON","NONE","NONE","NONE"],"scale":1.25,"x":0.8155339956283569,"y":0.17391304671764374,"toggleSwitch":false,"text":"R2","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["KEY_E","NONE","NONE","NONE"],"scale":1,"x":0.8289768695831299,"y":0.3110367953777313,"toggleSwitch":false,"text":"R1","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["KEY_Q","NONE","NONE","NONE"],"scale":1,"x":0.16467513144016266,"y":0.30351170897483826,"toggleSwitch":false,"text":"L1","iconId":0},{"type":"BUTTON","shape":"RECT","bindings":["MOUSE_RIGHT_BUTTON","NONE","NONE","NONE"],"scale":1.2,"x":0.17961165308952332,"y":0.1755852848291397,"toggleSwitch":false,"text":"L2","iconId":0},{"type":"BUTTON","shape":"ROUND_RECT","bindings":["KEY_ESC","NONE","NONE","NONE"],"scale":0.7,"x":0.5362210869789124,"y":0.909699022769928,"toggleSwitch":false,"text":"","iconId":15},{"type":"BUTTON","shape":"ROUND_RECT","bindings":["KEY_V","NONE","NONE","NONE"],"scale":0.7,"x":0.46825990080833435,"y":0.909699022769928,"toggleSwitch":false,"text":"","iconId":16},{"type":"STICK","shape":"CIRCLE","bindings":["KEY_W","KEY_D","KEY_S","KEY_A"],"scale":0.9,"x":0.19940254092216492,"y":0.7550167441368103,"toggleSwitch":false,"text":"","iconId":0},{"type":"STICK","shape":"CIRCLE","bindings":["MOUSE_MOVE_UP","MOUSE_MOVE_RIGHT","MOUSE_MOVE_DOWN","MOUSE_MOVE_LEFT"],"scale":0.9,"x":0.630694568157196,"y":0.8026756048202515,"toggleSwitch":false,"text":"","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_SHIFT_L","NONE","NONE","NONE"],"scale":0.8,"x":0.13890963792800903,"y":0.487458199262619,"toggleSwitch":false,"text":"L3","iconId":0},{"type":"BUTTON","shape":"CIRCLE","bindings":["KEY_Y","NONE","NONE","NONE"],"scale":0.8,"x":0.8599701523780823,"y":0.487458199262619,"toggleSwitch":false,"text":"R3","iconId":0}]}
+diff --git a/app/src/main/java/com/winlator/cmod/MainActivity.java b/app/src/main/java/com/winlator/cmod/MainActivity.java
+index d88b37b..c5fd498 100644
+--- a/app/src/main/java/com/winlator/cmod/MainActivity.java
++++ b/app/src/main/java/com/winlator/cmod/MainActivity.java
+@@ -180,8 +180,10 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+             getWindow().setNavigationBarColor(Color.BLACK);
+         }
+ 
+-        mainToolbar = findViewById(R.id.Toolbar);
+-        setSupportActionBar((androidx.appcompat.widget.Toolbar) mainToolbar);
++        View toolbarView = findViewById(R.id.Toolbar);
++        View toolbarRow = findViewById(R.id.ToolbarRow);
++        mainToolbar = toolbarRow != null ? toolbarRow : toolbarView; // YCF: the row also holds the profile picture
++        setSupportActionBar((androidx.appcompat.widget.Toolbar) toolbarView);
+         ActionBar actionBar = getSupportActionBar();
+         if (actionBar != null) {
+             actionBar.setDisplayHomeAsUpEnabled(false);
 diff --git a/app/src/main/java/com/winlator/cmod/SettingsFragment.java b/app/src/main/java/com/winlator/cmod/SettingsFragment.java
 index 0e4aef6..06f83da 100644
 --- a/app/src/main/java/com/winlator/cmod/SettingsFragment.java
@@ -47,7 +64,7 @@ index f604e93..3014c2b 100644
              return;
          }
 diff --git a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
-index aec96d0..891dbf2 100644
+index aec96d0..2800a83 100644
 --- a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
 @@ -625,6 +625,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
@@ -58,6 +75,60 @@ index aec96d0..891dbf2 100644
                  }
  
                  if (frameRatingWindowId == window.id) {
+@@ -1051,8 +1052,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
+         }
+     }
+ 
++    private final Runnable tabtipKiller = new Runnable() {
++        @Override
++        public void run() {
++            if (winHandler != null && !exiting.get()) winHandler.killProcess("tabtip.exe");
++            if (handler != null) handler.postDelayed(this, 20000);
++        }
++    };
++
+     @Override
+     protected void onDestroy() {
++        if (handler != null) handler.removeCallbacks(tabtipKiller);
+         NotificationManagerCompat.from(this).cancel(NOTIFICATION_ID);
+         runtimeStatusProbeStopped = true;
+         if (runtimeStatusProbeThread != null) runtimeStatusProbeThread.interrupt();
+@@ -1352,6 +1362,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
+ 
+         winHandler.start();
+ 
++        // YCF: tabtip.exe (touch keyboard helper) does nothing here; close it, and again if Wine restarts it.
++        handler.postDelayed(tabtipKiller, 12000);
++
+         if (wineRequestHandler != null)
+             wineRequestHandler.start();
+ 
+@@ -3933,10 +3946,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
+         if (container == null) return 0;
+         String base = container.getExtra("hudMode");
+         String mode = shortcut != null ? shortcut.getExtra("hudMode", base) : base;
+-        if (mode.isEmpty()) return container.isShowFPS() ? 2 : 0;
+-        int parsed = safeParseInt(mode);
+-        // YCF: the HUD style is always Modern (the classic style was removed from the UI).
+-        return parsed == 1 || parsed == 2 ? 2 : 0;
++        // YCF: the HUD is always on and always Modern (Off/Classic were removed from the UI).
++        return 2;
+     }
+ 
+     public boolean isShowFPS() {
+diff --git a/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt b/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt
+index ac42d40..6b3021e 100644
+--- a/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt
++++ b/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt
+@@ -122,7 +122,7 @@ object WindowsComponents {
+     }
+     androidx.activity.compose.BackHandler { if (busy == null) close() }
+     Scaffold(topBar = {
+-        TopAppBar(title = { Text("Windows Components") }, navigationIcon = {
++        TopAppBar(modifier = Modifier.padding(top = 20.dp), title = { Text("Windows Components") }, navigationIcon = {
+             TextButton(onClick = close, enabled = busy == null) { Text("Back") }
+         }, actions = {
+             TextButton(onClick = { removingAll = true }, enabled = busy == null && managed.isNotEmpty()) { Text("Remove all") }
 diff --git a/app/src/main/java/com/winlator/cmod/container/Container.java b/app/src/main/java/com/winlator/cmod/container/Container.java
 index f36a234..7413c8d 100644
 --- a/app/src/main/java/com/winlator/cmod/container/Container.java
@@ -645,10 +716,81 @@ index f56c39d..f8a91e7 100644
              int newId = ++maxProfileId;
              File newFile = ControlsProfile.getProfileFile(context, newId);
              data.put("id", newId);
+diff --git a/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt b/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt
+index d549475..82c1c9c 100644
+--- a/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt
++++ b/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt
+@@ -96,7 +96,7 @@ class StorageActivity : ImmersiveSteamActivity() {
+         val backup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-tar")) { uri -> uri?.let { archive(it, false) } }
+         val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreUri = uri }
+         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
+-            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
++            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                 IconButton(enabled = !working, onClick = { if (selected == null) finish() else selected = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, uiStr(R.string.steam_ui_back)) }
+                 Text(selected?.let(::categoryTitle) ?: uiStr(R.string.storage_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                 IconButton(enabled = !scanning && !working, onClick = { error = ""; refresh++ }) { Icon(Icons.Outlined.Refresh, uiStr(R.string.storage_refresh)) }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java b/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java
+new file mode 100644
+index 0000000..6106b8c
+--- /dev/null
++++ b/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java
+@@ -0,0 +1,43 @@
++package com.winlator.cmod.ui;
++
++import android.content.Context;
++import android.content.Intent;
++import android.graphics.Outline;
++import android.net.Uri;
++import android.util.AttributeSet;
++import android.view.View;
++import android.view.ViewOutlineProvider;
++import android.widget.ImageView;
++
++import com.winlator.cmod.R;
++
++/** Round profile picture; tapping it opens the author's Instagram page. */
++public class YcfAvatarView extends ImageView {
++    public static final String INSTAGRAM_URL = "https://www.instagram.com/lyuussfl";
++
++    public YcfAvatarView(Context context) {
++        this(context, null);
++    }
++
++    public YcfAvatarView(Context context, AttributeSet attrs) {
++        super(context, attrs);
++        setImageResource(R.drawable.ycf_avatar);
++        setScaleType(ScaleType.CENTER_CROP);
++        setOutlineProvider(new ViewOutlineProvider() {
++            @Override
++            public void getOutline(View view, Outline outline) {
++                outline.setOval(0, 0, view.getWidth(), view.getHeight());
++            }
++        });
++        setClipToOutline(true);
++        setContentDescription("Instagram");
++        setOnClickListener(v -> {
++            try {
++                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(INSTAGRAM_URL));
++                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
++                getContext().startActivity(intent);
++            } catch (Exception ignored) {
++            }
++        });
++    }
++}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
-index 52e1f58..09ad637 100644
+index 52e1f58..65213b6 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+@@ -159,7 +159,7 @@ private class ContainerEditorStateV2(
+         }
+     }
+     var hudMode by mutableIntStateOf(
+-        editing?.getExtra("hudMode", if (editing.isShowFPS) "2" else "0")?.toIntOrNull() ?: (if (editing == null) 2 else 0)
++        2 // YCF: the HUD is always Modern
+     )
+     var locale by mutableStateOf(
+         editing?.getLC_ALL().orEmpty().ifBlank {
 @@ -251,7 +251,7 @@ private class ContainerEditorStateV2(
      var dxvkVersion by mutableStateOf(readConfig(wrapperConfig, "version", ',').ifBlank { DefaultVersion.DXVK })
      var vkd3dVersion by mutableStateOf(readConfig(wrapperConfig, "vkd3dVersion", ',').ifBlank { DefaultVersion.VKD3D })
@@ -658,7 +800,34 @@ index 52e1f58..09ad637 100644
      var maxFrameLatency by mutableStateOf(readConfig(wrapperConfig, "maxFrameLatency", ',') == "1")
      var async by mutableStateOf(readConfig(wrapperConfig, "async", ',') == "1")
      var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
-@@ -1067,18 +1067,6 @@ private fun ContainerCategoryV2(
+@@ -640,6 +640,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
+         containerColor = MaterialTheme.colorScheme.background,
+         topBar = {
+             TopAppBar(
++                modifier = Modifier.padding(top = 20.dp),
+                 title = { Text(if (editing == null) uiStr(R.string.ui_new_container) else state.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null) } }
+             )
+@@ -801,18 +802,6 @@ private fun ContainerCategoryV2(
+                     onDriverChanged = { s.audio = it },
+                     onOptionsConfirmed = { s.audioOptions.putAll(it) }
+                 )
+-                if (showHidden) {
+-                    SettingsDivider()
+-                    val hudEntries = listOf("Off", "Classic", "Modern")
+-                    SettingChoice(uiStr(R.string.ui_winlator_hud), hudEntries.getOrElse(s.hudMode) { "Off" }, hudEntries) {
+-                        s.hudMode = hudEntries.indexOf(it).coerceAtLeast(0)
+-                    }
+-                }
+-            }
+-            if (showHidden) SettingsCard {
+-                SettingToggle(uiStr(R.string.ui_dxvk_hud), !envValue(s.envVars, "DXVK_HUD").isNullOrBlank()) {
+-                    s.setEnvironment(envPut(s.envVars, "DXVK_HUD", if (it) "fps,devinfo,gpuload,version" else null))
+-                }
+             }
+             if (showHidden) SettingsCard {
+                 SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
+@@ -1067,18 +1056,6 @@ private fun ContainerCategoryV2(
                  SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) {
                      s.resourceType = it; s.graphics("resourceType", it)
                  }
@@ -677,7 +846,7 @@ index 52e1f58..09ad637 100644
              }
          }
  
-@@ -1129,10 +1117,6 @@ private fun ContainerCategoryV2(
+@@ -1129,10 +1106,6 @@ private fun ContainerCategoryV2(
                          SettingsDivider()
                          SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
                      }
@@ -688,7 +857,7 @@ index 52e1f58..09ad637 100644
                  }
              }
              SettingsCard {
-@@ -1149,7 +1133,7 @@ private fun ContainerCategoryV2(
+@@ -1149,7 +1122,7 @@ private fun ContainerCategoryV2(
                      SettingsDivider()
                      SettingToggle(uiStr(R.string.ui_force_ssbs_cpu_speed_fix), s.forceSsbs) { s.forceSsbs = it }
                  }
@@ -697,6 +866,30 @@ index 52e1f58..09ad637 100644
                      catalog?.let { c ->
                          val type = if (arm64) "WOWBox64" else "Box64"
                          val versions = if (arm64) c.wow else c.box
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
+index 49c8136..cd4284e 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
+@@ -66,7 +66,7 @@ internal fun ContainerSystemInline(containerId: Int, callbacks: ContainerInlineC
+     }
+     var name by remember { mutableStateOf(container.getName()) }
+     var hudMode by remember {
+-        mutableStateOf(container.getExtra("hudMode").toIntOrNull() ?: if (container.isShowFPS()) 2 else 0)
++        mutableStateOf(2) // YCF: the HUD is always Modern
+     }
+     var desktopTheme by remember {
+         mutableStateOf(if (themeInfo.theme == WineThemeManager.Theme.LIGHT) "Light" else "Dark")
+@@ -112,10 +112,6 @@ internal fun ContainerSystemInline(containerId: Int, callbacks: ContainerInlineC
+             shape = RoundedCornerShape(10.dp)
+         )
+         SSDivider()
+-        SSChoice("HUD", arrayOf("Off", "Classic", "Modern")[hudMode.coerceIn(0, 2)], arrayOf("Off", "Classic", "Modern")) {
+-            hudMode = arrayOf("Off", "Classic", "Modern").indexOf(it).coerceAtLeast(0)
+-        }
+-        SSDivider()
+         SSChoice(uiStr(R.string.theme), desktopTheme, arrayOf("Light", "Dark")) { desktopTheme = it }
+         SSDivider()
+         SSChoice(uiStr(R.string.background), backgroundType, arrayOf("Image", "Color")) { backgroundType = it }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
 index 12bbb22..a119eff 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
@@ -1058,6 +1251,18 @@ index 69e75f4..64711d2 100644
          var autoCenter by remember(element) { mutableStateOf(element.isWheelAutoCenter) }
          Row(verticalAlignment = Alignment.CenterVertically) {
              Column(modifier = Modifier.weight(1f)) {
+diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
+index a1c72c7..8c72b10 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
+@@ -117,6 +117,7 @@ private fun ExternalControllerBindingsScreen(
+     Scaffold(
+         topBar = {
+             TopAppBar(
++                modifier = Modifier.padding(top = 20.dp),
+                 title = { Text(title) },
+                 navigationIcon = {
+                     IconButton(onClick = callbacks::onBack) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt b/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
 index 68a5d22..ffc8cfc 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
@@ -1076,8 +1281,20 @@ index 68a5d22..ffc8cfc 100644
              }
          }
          prefs.registerOnSharedPreferenceChangeListener(listener)
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt b/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
+index 0de971f..7feb73a 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
+@@ -209,6 +209,7 @@ private fun ContainersSettingsScreen(
+         containerColor = MaterialTheme.colorScheme.background,
+         topBar = {
+             TopAppBar(
++                modifier = Modifier.padding(top = 20.dp),
+                 title = { Text(uiStr(R.string.containers)) },
+                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null) } }
+             )
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
-index 96d3f24..bba12b3 100644
+index 96d3f24..17ae98d 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 @@ -170,54 +170,9 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
@@ -1162,29 +1379,37 @@ index 96d3f24..bba12b3 100644
              }
  
              item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
-@@ -347,26 +282,15 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -341,32 +276,21 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+             item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
+             item("imagefs") { NavigationRow(Icons.Outlined.Refresh, stringResource(R.string.reinstall_imagefs), null, callbacks::onReinstallImageFs) }
+ 
++            }
++
+             item("storage") {
+                 NavigationRow(Icons.Outlined.Storage, uiStr(R.string.storage_title), null) {
+                     storage.launch(Intent(context, com.winlator.cmod.storage.StorageActivity::class.java))
                  }
              }
              item("labs") {
 -                NavigationRow(Icons.Outlined.Memory, uiStr(R.string.ui_labs), null) {
 -                    context.startActivity(Intent(context, WinlatorLabsActivity::class.java))
-+                NavigationRow(Icons.Outlined.Memory, "GPU Benchmark", null) {
-+                    context.startActivity(Intent(context, GpuTestsActivity::class.java))
-                 }
-             }
- 
+-                }
+-            }
+-
 -            item("about-title") { SectionTitle(uiStr(R.string.ui_about)) }
 -            item("app-updates") {
 -                NavigationRow(Icons.Outlined.Refresh, uiStr(R.string.ui_app_updates), uiStr(R.string.ui_check_for_upstream_updates)) {
 -                    openedUpdater = true
 -                    updateNotice = null
 -                    activity?.let { UpstreamUpdates.show(it) }
--                }
--            }
++                NavigationRow(Icons.Outlined.Memory, "GPU Benchmark", null) {
++                    context.startActivity(Intent(context, GpuTestsActivity::class.java))
+                 }
+             }
 -            item("about") {
 -                NavigationRow(Icons.Outlined.Info, uiStr(R.string.about), null) { activity?.showAboutDialog() }
 -            }
-             }
+-            }
  
              item("crash-logs") {
 -                NavigationRow(Icons.Outlined.Info, "Crash logs", "Last crash report (one file, replaced on each crash)") { showCrashLog = true }
@@ -1276,7 +1501,7 @@ index 96d3f24..bba12b3 100644
          }
      )
 diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-index 6f742c1..01cfd32 100644
+index 6f742c1..6b90fc2 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 @@ -270,7 +270,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
@@ -1296,7 +1521,31 @@ index 6f742c1..01cfd32 100644
      var disableMouse by mutableStateOf(shortcut.getExtra("disableMouse", "0") == "1")
      var simulatedTouch by mutableStateOf(shortcut.getExtra("simTouchScreen", "0") == "1")
      var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology()) "1" else "0") == "1")
-@@ -1134,6 +1135,11 @@ private fun ShortcutCategoryV2(
+@@ -600,6 +601,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+         containerColor = MaterialTheme.colorScheme.background,
+         topBar = {
+             TopAppBar(
++                modifier = Modifier.padding(top = 20.dp),
+                 title = { Text(state.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                 navigationIcon = { IconButton(onClick = ::closeEditor) { Icon(Icons.Outlined.ArrowBack, null) } },
+                 actions = {
+@@ -1040,15 +1042,6 @@ private fun ShortcutCategoryV2(
+                 )
+                 SettingsDivider()
+             }
+-            if (showHidden) SettingsCard {
+-                val hudEntries = listOf("Off", "Classic", "Modern")
+-                SettingChoice(uiStr(R.string.ui_winlator_hud), hudEntries.getOrElse(s.winlatorHudMode) { "Off" }, hudEntries) {
+-                    s.winlatorHudMode = hudEntries.indexOf(it).coerceAtLeast(0)
+-                    s.extra("hudMode", s.winlatorHudMode.toString())
+-                }
+-                SettingsDivider()
+-                SettingToggle(uiStr(R.string.ui_dxvk_hud), s.dxvkHud) { s.updateDxvkHud(it) }
+-            }
+             if (showHidden) SettingsCard {
+                 val locale = localeDisplayValue(s.lcAll)
+                 SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
+@@ -1134,9 +1127,13 @@ private fun ShortcutCategoryV2(
                              s.extra("frameGen", if (it) "1" else "0")
                          }
                      }
@@ -1307,8 +1556,11 @@ index 6f742c1..01cfd32 100644
 +                    }
                  }
              }
-             if (showHidden) ShortcutGameSavesCard(s, context)
-@@ -1309,12 +1315,6 @@ private fun ShortcutCategoryV2(
+-            if (showHidden) ShortcutGameSavesCard(s, context)
+         }
+ 
+         "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+@@ -1309,12 +1306,6 @@ private fun ShortcutCategoryV2(
                  SettingToggle(uiStr(R.string.ui_disable_present_wait), s.disablePresentWait) { s.disablePresentWait = it; s.graphics("disablePresentWait", if (it) "1" else "0") }
                  SettingsDivider()
                  SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) { s.resourceType = it; s.graphics("resourceType", it) }
@@ -1321,7 +1573,7 @@ index 6f742c1..01cfd32 100644
              }
          }
  
-@@ -1359,8 +1359,6 @@ private fun ShortcutCategoryV2(
+@@ -1359,8 +1350,6 @@ private fun ShortcutCategoryV2(
                          SettingsDivider()
                          SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
                      }
@@ -1330,7 +1582,7 @@ index 6f742c1..01cfd32 100644
                  } else {
                      SettingsDivider()
                      SettingToggle(uiStr(R.string.ui_csmt), s.csmt) { s.csmt = it; s.wrapperValue("csmt", if (it) "3" else "0") }
-@@ -1398,7 +1396,7 @@ private fun ShortcutCategoryV2(
+@@ -1398,7 +1387,7 @@ private fun ShortcutCategoryV2(
                          s.extra("forceSsbs", s.forceSsbs.ifEmpty { null })
                      }
                  }
@@ -1361,7 +1613,7 @@ index fa1b844..1944c5f 100644
  val DialogScrimColor = Color.Black.copy(alpha = 0.5f)
  @Composable fun isCompactDialogHeight() = LocalConfiguration.current.screenHeightDp < 480
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
-index 7f9e556..d64726e 100644
+index 7f9e556..00e6de3 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
 @@ -16,6 +16,9 @@ import androidx.compose.material3.Shapes
@@ -1374,7 +1626,7 @@ index 7f9e556..d64726e 100644
  import androidx.compose.material3.lightColorScheme
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.DisposableEffect
-@@ -45,31 +48,64 @@ import com.winlator.cmod.R
+@@ -45,32 +48,66 @@ import com.winlator.cmod.R
  enum class WinlatorThemeType(
      val id: String,
      private val nameKey: String,
@@ -1401,15 +1653,17 @@ index 7f9e556..d64726e 100644
 -        fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: BLACK
 +        val visible: List<WinlatorThemeType> get() = listOf(MATERIAL_YOU, ANDROID17, WHITE, BLACK)
 +
-+        fun fromId(id: String?): WinlatorThemeType = visible.firstOrNull { it.id == id } ?: BLACK
++        fun fromId(id: String?): WinlatorThemeType =
++            (visible + CUSTOM).firstOrNull { it.id == id } ?: ANDROID17 // YCF: Sky is the factory theme
      }
  }
  
  object WinlatorThemeManager {
      private const val PREF_KEY = "winlator_ui_theme"
+-    private val currentState = mutableStateOf(WinlatorThemeType.BLACK)
 +    private const val CUSTOM_COLOR_KEY = "winlator_custom_theme_color"
 +    private const val CUSTOM_LIGHT_KEY = "winlator_custom_theme_light"
-     private val currentState = mutableStateOf(WinlatorThemeType.BLACK)
++    private val currentState = mutableStateOf(WinlatorThemeType.ANDROID17)
 +    internal val customColorState = mutableStateOf(0xFF4F8CFF.toInt())
 +    internal val customLightState = mutableStateOf(false)
 +    internal var appContext: Context? = null
@@ -1437,13 +1691,15 @@ index 7f9e556..d64726e 100644
      private fun ensureInitialized(context: Context) {
          if (initialized) return
          val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+-        currentState.value = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.BLACK.id))
 +        appContext = context.applicationContext
 +        customColorState.value = prefs.getInt(CUSTOM_COLOR_KEY, customColorState.value)
 +        customLightState.value = prefs.getBoolean(CUSTOM_LIGHT_KEY, false)
-         currentState.value = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.BLACK.id))
++        currentState.value = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.ANDROID17.id))
          initialized = true
      }
-@@ -176,6 +212,53 @@ internal fun winlatorColorScheme(theme: WinlatorThemeType): ColorScheme = when (
+ 
+@@ -176,6 +213,53 @@ internal fun winlatorColorScheme(theme: WinlatorThemeType): ColorScheme = when (
      WinlatorThemeType.BLUE -> BlueColors
      WinlatorThemeType.RED -> RedColors
      WinlatorThemeType.PURPLE -> PurpleColors
@@ -1497,7 +1753,7 @@ index 7f9e556..d64726e 100644
  }
  
  internal val WinlatorTypography = Typography(
-@@ -190,9 +273,10 @@ internal val WinlatorTypography = Typography(
+@@ -190,9 +274,10 @@ internal val WinlatorTypography = Typography(
  )
  
  internal val WinlatorShapes = Shapes(
@@ -1511,7 +1767,7 @@ index 7f9e556..d64726e 100644
  )
  
  @Composable
-@@ -252,7 +336,7 @@ private fun ConfigureComposeHostFocus() {
+@@ -252,7 +337,7 @@ private fun ConfigureComposeHostFocus() {
  private fun HideSystemBars(theme: WinlatorThemeType) {
      val activity = LocalContext.current.findActivity()
      val colors = winlatorColorScheme(theme)
@@ -1520,7 +1776,7 @@ index 7f9e556..d64726e 100644
          val window = activity?.window
          if (window != null) {
              WindowCompat.setDecorFitsSystemWindows(window, false)
-@@ -261,7 +345,7 @@ private fun HideSystemBars(theme: WinlatorThemeType) {
+@@ -261,7 +346,7 @@ private fun HideSystemBars(theme: WinlatorThemeType) {
              val controller = WindowInsetsControllerCompat(window, window.decorView)
              controller.hide(WindowInsetsCompat.Type.systemBars())
              controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -1705,6 +1961,54 @@ index 0380271..8b1014e 100644
 +    WinlatorThemeType.ANDROID17, WinlatorThemeType.MATERIAL_YOU, WinlatorThemeType.CUSTOM ->
 +        winlatorColorScheme(theme).let { ThemePreviewColors(it.background, it.surface, it.primary, it.outlineVariant) }
  }
+diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+index 1d46e6c..dd0b606 100644
+--- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
++++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
+@@ -178,8 +178,43 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
+         activity.getWinHandler().listProcesses();
+     }
+ 
++    // YCF: Wine system processes that must not be closed by hand (closing winedevice.exe turns the
++    // on-screen gamepad off) are hidden from the list; tabtip.exe is closed because nothing uses it.
++    private static boolean isHiddenProcess(String name) {
++        if (name == null) return false;
++        String n = name.toLowerCase(Locale.ROOT);
++        return n.equals("winedevice.exe") || n.equals("services.exe") || n.equals("plugplay.exe")
++                || n.equals("svchost.exe") || n.equals("rpcss.exe") || n.equals("tabtip.exe");
++    }
++
++    private final java.util.List<ProcessInfo> processBatch = new java.util.ArrayList<>();
++
+     @Override
+     public void onGetProcessInfo(int index, int numProcesses, ProcessInfo processInfo) {
++        if (numProcesses == 0 || processInfo == null) {
++            synchronized (processBatch) { processBatch.clear(); }
++            renderProcess(0, 0, null);
++            return;
++        }
++        java.util.List<ProcessInfo> ready = null;
++        synchronized (processBatch) {
++            if (index == 0) processBatch.clear();
++            if (processInfo.name != null && processInfo.name.equalsIgnoreCase("tabtip.exe")) {
++                activity.getWinHandler().killProcess("tabtip.exe");
++            }
++            if (!isHiddenProcess(processInfo.name)) processBatch.add(processInfo);
++            if (index == numProcesses - 1) ready = new java.util.ArrayList<>(processBatch);
++        }
++        if (ready == null) return;
++        int total = ready.size();
++        if (total == 0) {
++            renderProcess(0, 0, null);
++            return;
++        }
++        for (int i = 0; i < total; i++) renderProcess(i, total, ready.get(i));
++    }
++
++    private void renderProcess(int index, int numProcesses, ProcessInfo processInfo) {
+         activity.runOnUiThread(() -> {
+             synchronized (lock) {
+                 LinearLayout container = rootView.findViewById(R.id.LLProcessList);
 diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
 index c372ed5..391918f 100644
 --- a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
@@ -1743,3 +2047,726 @@ index c372ed5..391918f 100644
          CrashLogger.step("launching guest process");
  
          return ProcessHelper.exec(command, execEnvVars.toStringArray(), rootDir, (status) -> {
+diff --git a/app/src/main/res/drawable-nodpi/ycf_avatar.png b/app/src/main/res/drawable-nodpi/ycf_avatar.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..e512ba5abc0ea66e010fad11bba34efd990a6fc8
+GIT binary patch
+literal 32489
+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
+a%@{9YL~^BS=>k^R<7udAsaC)&!v6<~&jy|V
+
+literal 0
+HcmV?d00001
+
+diff --git a/app/src/main/res/layout-land/main_activity.xml b/app/src/main/res/layout-land/main_activity.xml
+index f22d6f9..f13eaa7 100644
+--- a/app/src/main/res/layout-land/main_activity.xml
++++ b/app/src/main/res/layout-land/main_activity.xml
+@@ -13,17 +13,33 @@
+         android:orientation="vertical"
+         android:background="?android:attr/colorBackground">
+ 
+-        <androidx.appcompat.widget.Toolbar
+-            android:id="@+id/Toolbar"
++        <LinearLayout
++            android:id="@+id/ToolbarRow"
+             android:layout_width="match_parent"
+-            android:layout_height="58dp"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingTop="22dp"
++            android:paddingEnd="14dp"
+             android:visibility="gone"
+-            android:background="@drawable/ui_glass_background"
+-            android:paddingStart="6dp"
+-            android:paddingEnd="12dp"
+-            app:title="@string/app_name"
+-            app:titleTextAppearance="@style/GlassToolbarTitle"
+-            app:titleTextColor="@color/ui_text_primary" />
++            android:background="@drawable/ui_glass_background">
++
++            <androidx.appcompat.widget.Toolbar
++                android:id="@+id/Toolbar"
++                android:layout_width="0dp"
++                android:layout_weight="1"
++                android:layout_height="58dp"
++                android:background="@drawable/ui_glass_background"
++                android:paddingStart="6dp"
++                android:paddingEnd="12dp"
++                app:title="@string/app_name"
++                app:titleTextAppearance="@style/GlassToolbarTitle"
++                app:titleTextColor="@color/ui_text_primary" />
++
++            <com.winlator.cmod.ui.YcfAvatarView
++                android:layout_width="40dp"
++                android:layout_height="40dp" />
++        </LinearLayout>
+ 
+         <FrameLayout
+             android:id="@+id/FLFragmentContainer"
+diff --git a/app/src/main/res/layout/main_activity.xml b/app/src/main/res/layout/main_activity.xml
+index 2e4f795..cdbdba6 100644
+--- a/app/src/main/res/layout/main_activity.xml
++++ b/app/src/main/res/layout/main_activity.xml
+@@ -13,16 +13,32 @@
+         android:background="@drawable/ui_glass_background"
+         android:orientation="vertical">
+ 
+-        <androidx.appcompat.widget.Toolbar
+-            android:id="@+id/Toolbar"
++        <LinearLayout
++            android:id="@+id/ToolbarRow"
+             android:layout_width="match_parent"
+-            android:layout_height="58dp"
+-            android:background="@drawable/ui_glass_background"
+-            android:paddingStart="6dp"
+-            android:paddingEnd="12dp"
+-            app:title="@string/app_name"
+-            app:titleTextAppearance="@style/GlassToolbarTitle"
+-            app:titleTextColor="@color/ui_text_primary" />
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingTop="22dp"
++            android:paddingEnd="14dp"
++            android:background="@drawable/ui_glass_background">
++
++            <androidx.appcompat.widget.Toolbar
++                android:id="@+id/Toolbar"
++                android:layout_width="0dp"
++                android:layout_weight="1"
++                android:layout_height="58dp"
++                android:background="@drawable/ui_glass_background"
++                android:paddingStart="6dp"
++                android:paddingEnd="12dp"
++                app:title="@string/app_name"
++                app:titleTextAppearance="@style/GlassToolbarTitle"
++                app:titleTextColor="@color/ui_text_primary" />
++
++            <com.winlator.cmod.ui.YcfAvatarView
++                android:layout_width="40dp"
++                android:layout_height="40dp" />
++        </LinearLayout>
+ 
+         <FrameLayout
+             android:id="@+id/FLFragmentContainer"
