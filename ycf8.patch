@@ -1306,10 +1306,20 @@ index 0de971f..4240488 100644
              )
          },
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
-index 96d3f24..17ae98d 100644
+index 96d3f24..4cd22e9 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
-@@ -170,54 +170,9 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -11,6 +11,9 @@ import android.graphics.Color
+ import android.view.View
+ import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.border
++import androidx.compose.ui.draw.blur
++import androidx.compose.ui.draw.clip
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+@@ -170,54 +173,9 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
      val configuration = LocalConfiguration.current
      val landscape = configuration.screenWidthDp > configuration.screenHeightDp
      val activity = context as? MainActivity
@@ -1364,7 +1374,7 @@ index 96d3f24..17ae98d 100644
      val storage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
          if (result.data?.getStringExtra("storage_action") == "containers") activity?.navigateToMainDestination(R.id.main_menu_containers)
      }
-@@ -278,26 +233,6 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -278,26 +236,6 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
              item("winlator-path") { NavigationRow(Icons.Outlined.Storage, uiStr(R.string.ui_winlator_path), model.winlatorPath, callbacks::onChooseWinlatorPath) }
              item("shortcut-path") { NavigationRow(Icons.Outlined.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, callbacks::onChooseShortcutPath) }
  
@@ -1391,7 +1401,7 @@ index 96d3f24..17ae98d 100644
              }
  
              item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
-@@ -341,32 +276,21 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -341,32 +279,21 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
              item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
              item("imagefs") { NavigationRow(Icons.Outlined.Refresh, stringResource(R.string.reinstall_imagefs), null, callbacks::onReinstallImageFs) }
  
@@ -1429,7 +1439,16 @@ index 96d3f24..17ae98d 100644
              }
  
              item("show-hidden") {
-@@ -795,42 +719,68 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
+@@ -377,6 +304,8 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+                     }
+                 }
+             }
++
++            item("ycf-credit") { YcfCreditCard() }
+         }
+     }
+ }
+@@ -795,43 +724,134 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
  
  @Composable
  private fun CrashLogDialog(context: Context, onDismiss: () -> Unit) {
@@ -1512,6 +1531,72 @@ index 96d3f24..17ae98d 100644
              }
          }
      )
+ }
++
++
++/** "Made by YCF": blurred glass card with the profile picture in an Instagram-story ring. */
++@Composable
++private fun YcfCreditCard() {
++    val context = LocalContext.current
++    val scheme = MaterialTheme.colorScheme
++    val shape = RoundedCornerShape(28.dp)
++    val picture = androidx.compose.ui.res.painterResource(R.drawable.ycf_avatar)
++    val ring = androidx.compose.ui.graphics.Brush.sweepGradient(
++        listOf(
++            androidx.compose.ui.graphics.Color(0xFFFEDA75), androidx.compose.ui.graphics.Color(0xFFFA7E1E),
++            androidx.compose.ui.graphics.Color(0xFFD62976), androidx.compose.ui.graphics.Color(0xFF962FBF),
++            androidx.compose.ui.graphics.Color(0xFF4F5BD5), androidx.compose.ui.graphics.Color(0xFFFEDA75)
++        )
++    )
++    Box(
++        Modifier
++            .fillMaxWidth()
++            .padding(top = 14.dp)
++            .clip(shape)
++            .border(1.dp, scheme.outlineVariant, shape)
++            .clickable { com.winlator.cmod.ui.YcfAvatarView.openInstagram(context) }
++    ) {
++        androidx.compose.foundation.Image(
++            painter = picture,
++            contentDescription = null,
++            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
++            modifier = Modifier.matchParentSize().blur(36.dp)
++        )
++        Box(Modifier.matchParentSize().background(scheme.surface.copy(alpha = 0.72f)))
++        Row(
++            Modifier.fillMaxWidth().padding(18.dp),
++            verticalAlignment = Alignment.CenterVertically
++        ) {
++            Box(
++                Modifier
++                    .size(78.dp)
++                    .border(3.dp, ring, androidx.compose.foundation.shape.CircleShape)
++                    .padding(6.dp)
++            ) {
++                androidx.compose.foundation.Image(
++                    painter = picture,
++                    contentDescription = "Instagram",
++                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
++                    modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape)
++                )
++            }
++            Spacer(Modifier.width(18.dp))
++            Column {
++                Text(
++                    "Made by YCF",
++                    style = MaterialTheme.typography.titleLarge,
++                    fontWeight = FontWeight.Bold,
++                    color = scheme.onSurface
++                )
++                Text(
++                    "@lyuussfl",
++                    style = MaterialTheme.typography.bodyMedium,
++                    color = scheme.onSurfaceVariant
++                )
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 index 6f742c1..9726477 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
@@ -2654,10 +2739,10 @@ literal 0
 HcmV?d00001
 
 diff --git a/app/src/main/res/layout-land/main_activity.xml b/app/src/main/res/layout-land/main_activity.xml
-index f22d6f9..1d5b45c 100644
+index f22d6f9..b777a0c 100644
 --- a/app/src/main/res/layout-land/main_activity.xml
 +++ b/app/src/main/res/layout-land/main_activity.xml
-@@ -13,17 +13,32 @@
+@@ -13,17 +13,29 @@
          android:orientation="vertical"
          android:background="?android:attr/colorBackground">
  
@@ -2692,18 +2777,15 @@ index f22d6f9..1d5b45c 100644
 +                app:titleTextAppearance="@style/GlassToolbarTitle"
 +                app:titleTextColor="@color/ui_text_primary" />
 +
-+            <com.winlator.cmod.ui.YcfAvatarView
-+                android:layout_width="44dp"
-+                android:layout_height="44dp" />
 +        </LinearLayout>
  
          <FrameLayout
              android:id="@+id/FLFragmentContainer"
 diff --git a/app/src/main/res/layout/main_activity.xml b/app/src/main/res/layout/main_activity.xml
-index 2e4f795..4635a0f 100644
+index 2e4f795..7f85eb1 100644
 --- a/app/src/main/res/layout/main_activity.xml
 +++ b/app/src/main/res/layout/main_activity.xml
-@@ -13,16 +13,31 @@
+@@ -13,16 +13,28 @@
          android:background="@drawable/ui_glass_background"
          android:orientation="vertical">
  
@@ -2737,9 +2819,6 @@ index 2e4f795..4635a0f 100644
 +                app:titleTextAppearance="@style/GlassToolbarTitle"
 +                app:titleTextColor="@color/ui_text_primary" />
 +
-+            <com.winlator.cmod.ui.YcfAvatarView
-+                android:layout_width="44dp"
-+                android:layout_height="44dp" />
 +        </LinearLayout>
  
          <FrameLayout
