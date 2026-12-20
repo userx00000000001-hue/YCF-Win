@@ -1077,7 +1077,7 @@ index 68a5d22..ffc8cfc 100644
          }
          prefs.registerOnSharedPreferenceChangeListener(listener)
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
-index 96d3f24..6a425fc 100644
+index 96d3f24..bba12b3 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 @@ -170,54 +170,9 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
@@ -1192,20 +1192,19 @@ index 96d3f24..6a425fc 100644
              }
  
              item("show-hidden") {
-@@ -795,42 +719,69 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
+@@ -795,42 +719,68 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
  
  @Composable
  private fun CrashLogDialog(context: Context, onDismiss: () -> Unit) {
 -    var text by remember { mutableStateOf(com.winlator.cmod.core.CrashLogger.read(context)) }
-+    val logger = com.winlator.cmod.core.CrashLogger
-+    var files by remember { mutableStateOf(logger.list(context)) }
++    var files by remember { mutableStateOf(com.winlator.cmod.core.CrashLogger.list(context)) }
 +    var opened by remember { mutableStateOf<java.io.File?>(null) }
 +    val openedFile = opened
-+    val text = remember(openedFile) { openedFile?.let { logger.read(it) } }
++    val text = remember(openedFile) { openedFile?.let { com.winlator.cmod.core.CrashLogger.read(it) } }
      AlertDialog(
          onDismissRequest = onDismiss,
 -        title = { Text("Crash logs") },
-+        title = { Text(if (openedFile == null) "Game logs" else logger.summary(openedFile)[0]) },
++        title = { Text(if (openedFile == null) "Game logs" else com.winlator.cmod.core.CrashLogger.summary(openedFile)[0]) },
          text = {
 -            val content = text
 -            if (content == null) {
@@ -1216,7 +1215,7 @@ index 96d3f24..6a425fc 100644
 +                } else {
 +                    Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
 +                        files.forEach { file ->
-+                            val info = remember(file.name, file.lastModified()) { logger.summary(file) }
++                            val info = remember(file.name, file.lastModified()) { com.winlator.cmod.core.CrashLogger.summary(file) }
 +                            Surface(
 +                                onClick = { opened = file },
 +                                modifier = Modifier.fillMaxWidth(),
@@ -1264,8 +1263,8 @@ index 96d3f24..6a425fc 100644
                      TextButton(onClick = {
 -                        com.winlator.cmod.core.CrashLogger.delete(context)
 -                        text = null
-+                        logger.delete(openedFile)
-+                        files = logger.list(context)
++                        com.winlator.cmod.core.CrashLogger.delete(openedFile)
++                        files = com.winlator.cmod.core.CrashLogger.list(context)
 +                        opened = null
                      }) { Text("Delete") }
                  }
