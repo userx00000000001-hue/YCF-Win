@@ -116,19 +116,6 @@ index aec96d0..2800a83 100644
      }
  
      public boolean isShowFPS() {
-diff --git a/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt b/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt
-index ac42d40..6b3021e 100644
---- a/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt
-+++ b/app/src/main/java/com/winlator/cmod/components/WindowsComponents.kt
-@@ -122,7 +122,7 @@ object WindowsComponents {
-     }
-     androidx.activity.compose.BackHandler { if (busy == null) close() }
-     Scaffold(topBar = {
--        TopAppBar(title = { Text("Windows Components") }, navigationIcon = {
-+        TopAppBar(modifier = Modifier.padding(top = 20.dp), title = { Text("Windows Components") }, navigationIcon = {
-             TextButton(onClick = close, enabled = busy == null) { Text("Back") }
-         }, actions = {
-             TextButton(onClick = { removingAll = true }, enabled = busy == null && managed.isNotEmpty()) { Text("Remove all") }
 diff --git a/app/src/main/java/com/winlator/cmod/container/Container.java b/app/src/main/java/com/winlator/cmod/container/Container.java
 index f36a234..7413c8d 100644
 --- a/app/src/main/java/com/winlator/cmod/container/Container.java
@@ -716,41 +703,34 @@ index f56c39d..f8a91e7 100644
              int newId = ++maxProfileId;
              File newFile = ControlsProfile.getProfileFile(context, newId);
              data.put("id", newId);
-diff --git a/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt b/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt
-index d549475..82c1c9c 100644
---- a/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt
-+++ b/app/src/main/java/com/winlator/cmod/storage/StorageActivity.kt
-@@ -96,7 +96,7 @@ class StorageActivity : ImmersiveSteamActivity() {
-         val backup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-tar")) { uri -> uri?.let { archive(it, false) } }
-         val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreUri = uri }
-         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))) {
--            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                 IconButton(enabled = !working, onClick = { if (selected == null) finish() else selected = null }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, uiStr(R.string.steam_ui_back)) }
-                 Text(selected?.let(::categoryTitle) ?: uiStr(R.string.storage_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                 IconButton(enabled = !scanning && !working, onClick = { error = ""; refresh++ }) { Icon(Icons.Outlined.Refresh, uiStr(R.string.storage_refresh)) }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java b/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java
 new file mode 100644
-index 0000000..6106b8c
+index 0000000..fae7a59
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,72 @@
 +package com.winlator.cmod.ui;
 +
 +import android.content.Context;
 +import android.content.Intent;
-+import android.graphics.Outline;
++import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.SweepGradient;
 +import android.net.Uri;
 +import android.util.AttributeSet;
-+import android.view.View;
-+import android.view.ViewOutlineProvider;
 +import android.widget.ImageView;
 +
 +import com.winlator.cmod.R;
 +
-+/** Round profile picture; tapping it opens the author's Instagram page. */
++/** Round profile picture with an Instagram-colored ring; tapping it opens the Instagram app. */
 +public class YcfAvatarView extends ImageView {
 +    public static final String INSTAGRAM_URL = "https://www.instagram.com/lyuussfl";
++
++    private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Path clip = new Path();
++    private final float ringWidth;
 +
 +    public YcfAvatarView(Context context) {
 +        this(context, null);
@@ -758,28 +738,51 @@ index 0000000..6106b8c
 +
 +    public YcfAvatarView(Context context, AttributeSet attrs) {
 +        super(context, attrs);
++        float d = getResources().getDisplayMetrics().density;
++        ringWidth = 2f * d;
++        int inset = Math.round(4f * d);
++        setPadding(inset, inset, inset, inset);
 +        setImageResource(R.drawable.ycf_avatar);
 +        setScaleType(ScaleType.CENTER_CROP);
-+        setOutlineProvider(new ViewOutlineProvider() {
-+            @Override
-+            public void getOutline(View view, Outline outline) {
-+                outline.setOval(0, 0, view.getWidth(), view.getHeight());
-+            }
-+        });
-+        setClipToOutline(true);
++        ringPaint.setStyle(Paint.Style.STROKE);
++        ringPaint.setStrokeWidth(ringWidth);
 +        setContentDescription("Instagram");
-+        setOnClickListener(v -> {
++        setOnClickListener(v -> openInstagram(getContext()));
++    }
++
++    public static void openInstagram(Context context) {
++        Uri uri = Uri.parse(INSTAGRAM_URL);
++        try {
++            context.startActivity(new Intent(Intent.ACTION_VIEW, uri)
++                    .setPackage("com.instagram.android").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
++        } catch (Exception e) {
 +            try {
-+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(INSTAGRAM_URL));
-+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-+                getContext().startActivity(intent);
++                context.startActivity(new Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
 +            } catch (Exception ignored) {
 +            }
-+        });
++        }
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        float cx = getWidth() / 2f, cy = getHeight() / 2f;
++        float inner = Math.min(getWidth() - getPaddingLeft() - getPaddingRight(),
++                getHeight() - getPaddingTop() - getPaddingBottom()) / 2f;
++        clip.reset();
++        clip.addCircle(cx, cy, inner, Path.Direction.CW);
++        int save = canvas.save();
++        canvas.clipPath(clip);
++        super.onDraw(canvas);
++        canvas.restoreToCount(save);
++
++        ringPaint.setShader(new SweepGradient(cx, cy, new int[]{
++                Color.rgb(0xFE, 0xDA, 0x75), Color.rgb(0xFA, 0x7E, 0x1E), Color.rgb(0xD6, 0x29, 0x76),
++                Color.rgb(0x96, 0x2F, 0xBF), Color.rgb(0x4F, 0x5B, 0xD5), Color.rgb(0xFE, 0xDA, 0x75)}, null));
++        canvas.drawCircle(cx, cy, Math.min(cx, cy) - ringWidth / 2f, ringPaint);
 +    }
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
-index 52e1f58..65213b6 100644
+index 52e1f58..e741630 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
 @@ -159,7 +159,7 @@ private class ContainerEditorStateV2(
@@ -800,15 +803,7 @@ index 52e1f58..65213b6 100644
      var maxFrameLatency by mutableStateOf(readConfig(wrapperConfig, "maxFrameLatency", ',') == "1")
      var async by mutableStateOf(readConfig(wrapperConfig, "async", ',') == "1")
      var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
-@@ -640,6 +640,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
-         containerColor = MaterialTheme.colorScheme.background,
-         topBar = {
-             TopAppBar(
-+                modifier = Modifier.padding(top = 20.dp),
-                 title = { Text(if (editing == null) uiStr(R.string.ui_new_container) else state.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null) } }
-             )
-@@ -801,18 +802,6 @@ private fun ContainerCategoryV2(
+@@ -801,18 +801,6 @@ private fun ContainerCategoryV2(
                      onDriverChanged = { s.audio = it },
                      onOptionsConfirmed = { s.audioOptions.putAll(it) }
                  )
@@ -827,7 +822,7 @@ index 52e1f58..65213b6 100644
              }
              if (showHidden) SettingsCard {
                  SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
-@@ -1067,18 +1056,6 @@ private fun ContainerCategoryV2(
+@@ -1067,18 +1055,6 @@ private fun ContainerCategoryV2(
                  SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) {
                      s.resourceType = it; s.graphics("resourceType", it)
                  }
@@ -846,7 +841,7 @@ index 52e1f58..65213b6 100644
              }
          }
  
-@@ -1129,10 +1106,6 @@ private fun ContainerCategoryV2(
+@@ -1129,10 +1105,6 @@ private fun ContainerCategoryV2(
                          SettingsDivider()
                          SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
                      }
@@ -857,7 +852,7 @@ index 52e1f58..65213b6 100644
                  }
              }
              SettingsCard {
-@@ -1149,7 +1122,7 @@ private fun ContainerCategoryV2(
+@@ -1149,7 +1121,7 @@ private fun ContainerCategoryV2(
                      SettingsDivider()
                      SettingToggle(uiStr(R.string.ui_force_ssbs_cpu_speed_fix), s.forceSsbs) { s.forceSsbs = it }
                  }
@@ -1251,18 +1246,6 @@ index 69e75f4..64711d2 100644
          var autoCenter by remember(element) { mutableStateOf(element.isWheelAutoCenter) }
          Row(verticalAlignment = Alignment.CenterVertically) {
              Column(modifier = Modifier.weight(1f)) {
-diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
-index a1c72c7..8c72b10 100644
---- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
-+++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
-@@ -117,6 +117,7 @@ private fun ExternalControllerBindingsScreen(
-     Scaffold(
-         topBar = {
-             TopAppBar(
-+                modifier = Modifier.padding(top = 20.dp),
-                 title = { Text(title) },
-                 navigationIcon = {
-                     IconButton(onClick = callbacks::onBack) {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt b/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
 index 68a5d22..ffc8cfc 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
@@ -1281,18 +1264,6 @@ index 68a5d22..ffc8cfc 100644
              }
          }
          prefs.registerOnSharedPreferenceChangeListener(listener)
-diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt b/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
-index 0de971f..7feb73a 100644
---- a/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
-+++ b/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
-@@ -209,6 +209,7 @@ private fun ContainersSettingsScreen(
-         containerColor = MaterialTheme.colorScheme.background,
-         topBar = {
-             TopAppBar(
-+                modifier = Modifier.padding(top = 20.dp),
-                 title = { Text(uiStr(R.string.containers)) },
-                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null) } }
-             )
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 index 96d3f24..17ae98d 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
@@ -1501,7 +1472,7 @@ index 96d3f24..17ae98d 100644
          }
      )
 diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-index 6f742c1..6b90fc2 100644
+index 6f742c1..b6f064b 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 @@ -270,7 +270,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
@@ -1521,15 +1492,7 @@ index 6f742c1..6b90fc2 100644
      var disableMouse by mutableStateOf(shortcut.getExtra("disableMouse", "0") == "1")
      var simulatedTouch by mutableStateOf(shortcut.getExtra("simTouchScreen", "0") == "1")
      var syncCpu by mutableStateOf(shortcut.getExtra("syncCpuTopology", if (container.isSyncCpuTopology()) "1" else "0") == "1")
-@@ -600,6 +601,7 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
-         containerColor = MaterialTheme.colorScheme.background,
-         topBar = {
-             TopAppBar(
-+                modifier = Modifier.padding(top = 20.dp),
-                 title = { Text(state.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                 navigationIcon = { IconButton(onClick = ::closeEditor) { Icon(Icons.Outlined.ArrowBack, null) } },
-                 actions = {
-@@ -1040,15 +1042,6 @@ private fun ShortcutCategoryV2(
+@@ -1040,15 +1041,6 @@ private fun ShortcutCategoryV2(
                  )
                  SettingsDivider()
              }
@@ -1545,7 +1508,7 @@ index 6f742c1..6b90fc2 100644
              if (showHidden) SettingsCard {
                  val locale = localeDisplayValue(s.lcAll)
                  SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
-@@ -1134,9 +1127,13 @@ private fun ShortcutCategoryV2(
+@@ -1134,9 +1126,13 @@ private fun ShortcutCategoryV2(
                              s.extra("frameGen", if (it) "1" else "0")
                          }
                      }
@@ -1560,7 +1523,7 @@ index 6f742c1..6b90fc2 100644
          }
  
          "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-@@ -1309,12 +1306,6 @@ private fun ShortcutCategoryV2(
+@@ -1309,12 +1305,6 @@ private fun ShortcutCategoryV2(
                  SettingToggle(uiStr(R.string.ui_disable_present_wait), s.disablePresentWait) { s.disablePresentWait = it; s.graphics("disablePresentWait", if (it) "1" else "0") }
                  SettingsDivider()
                  SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) { s.resourceType = it; s.graphics("resourceType", it) }
@@ -1573,7 +1536,7 @@ index 6f742c1..6b90fc2 100644
              }
          }
  
-@@ -1359,8 +1350,6 @@ private fun ShortcutCategoryV2(
+@@ -1359,8 +1349,6 @@ private fun ShortcutCategoryV2(
                          SettingsDivider()
                          SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
                      }
@@ -1582,7 +1545,7 @@ index 6f742c1..6b90fc2 100644
                  } else {
                      SettingsDivider()
                      SettingToggle(uiStr(R.string.ui_csmt), s.csmt) { s.csmt = it; s.wrapperValue("csmt", if (it) "3" else "0") }
-@@ -1398,7 +1387,7 @@ private fun ShortcutCategoryV2(
+@@ -1398,7 +1386,7 @@ private fun ShortcutCategoryV2(
                          s.extra("forceSsbs", s.forceSsbs.ifEmpty { null })
                      }
                  }
@@ -2678,10 +2641,10 @@ literal 0
 HcmV?d00001
 
 diff --git a/app/src/main/res/layout-land/main_activity.xml b/app/src/main/res/layout-land/main_activity.xml
-index f22d6f9..f13eaa7 100644
+index f22d6f9..88ff16b 100644
 --- a/app/src/main/res/layout-land/main_activity.xml
 +++ b/app/src/main/res/layout-land/main_activity.xml
-@@ -13,17 +13,33 @@
+@@ -13,17 +13,32 @@
          android:orientation="vertical"
          android:background="?android:attr/colorBackground">
  
@@ -2694,7 +2657,6 @@ index f22d6f9..f13eaa7 100644
 +            android:layout_height="wrap_content"
 +            android:gravity="center_vertical"
 +            android:orientation="horizontal"
-+            android:paddingTop="22dp"
 +            android:paddingEnd="14dp"
              android:visibility="gone"
 -            android:background="@drawable/ui_glass_background"
@@ -2718,17 +2680,17 @@ index f22d6f9..f13eaa7 100644
 +                app:titleTextColor="@color/ui_text_primary" />
 +
 +            <com.winlator.cmod.ui.YcfAvatarView
-+                android:layout_width="40dp"
-+                android:layout_height="40dp" />
++                android:layout_width="46dp"
++                android:layout_height="46dp" />
 +        </LinearLayout>
  
          <FrameLayout
              android:id="@+id/FLFragmentContainer"
 diff --git a/app/src/main/res/layout/main_activity.xml b/app/src/main/res/layout/main_activity.xml
-index 2e4f795..cdbdba6 100644
+index 2e4f795..76c19e2 100644
 --- a/app/src/main/res/layout/main_activity.xml
 +++ b/app/src/main/res/layout/main_activity.xml
-@@ -13,16 +13,32 @@
+@@ -13,16 +13,31 @@
          android:background="@drawable/ui_glass_background"
          android:orientation="vertical">
  
@@ -2747,7 +2709,6 @@ index 2e4f795..cdbdba6 100644
 +            android:layout_height="wrap_content"
 +            android:gravity="center_vertical"
 +            android:orientation="horizontal"
-+            android:paddingTop="22dp"
 +            android:paddingEnd="14dp"
 +            android:background="@drawable/ui_glass_background">
 +
@@ -2764,8 +2725,8 @@ index 2e4f795..cdbdba6 100644
 +                app:titleTextColor="@color/ui_text_primary" />
 +
 +            <com.winlator.cmod.ui.YcfAvatarView
-+                android:layout_width="40dp"
-+                android:layout_height="40dp" />
++                android:layout_width="46dp"
++                android:layout_height="46dp" />
 +        </LinearLayout>
  
          <FrameLayout
