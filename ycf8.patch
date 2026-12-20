@@ -2849,7 +2849,7 @@ index d17bae8..1f1524f 100644
      <string-array name="graphics_driver_entries">
          <item>Wrapper</item>
 diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
-index fce2672..9e2a0fa 100644
+index fce2672..ad3256c 100644
 --- a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
 +++ b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
 @@ -143,6 +143,7 @@ public abstract class ImageFsInstaller {
@@ -2868,7 +2868,7 @@ index fce2672..9e2a0fa 100644
                  installWineFromAssets(null, activity);
                  if (listener != null) activity.runOnUiThread(() -> listener.onProgress(88));
                  installDriversFromAssets(null, activity);
-@@ -215,6 +217,39 @@ public abstract class ImageFsInstaller {
+@@ -215,6 +217,51 @@ public abstract class ImageFsInstaller {
          });
      }
  
@@ -2900,6 +2900,18 @@ index fce2672..9e2a0fa 100644
 +
 +            String[] dirs = {"doc", "man", "info", "locale", "i18n", "gtk-doc", "aclocal", "vala", "zsh", "cmake", "util-macros"};
 +            for (String d : dirs) FileUtils.delete(new File(share, d));
++
++            // build-time / developer-only leftovers (never read at runtime)
++            FileUtils.delete(new File(lib, "pkgconfig"));
++            FileUtils.delete(new File(lib, "cmake"));
++            FileUtils.delete(new File(lib, "libcurl.la"));
++            FileUtils.delete(new File(share, "pkgconfig"));
++            FileUtils.delete(new File(share, "bash-completion"));
++            FileUtils.delete(new File(share, "gdb"));
++            // GStreamer CUDA helper: only the (already removed) nvcodec plugin used it
++            if (libs != null) for (File f : libs) {
++                if (f.getName().startsWith("libgstcuda-1.0")) FileUtils.delete(f);
++            }
 +        } catch (Throwable t) {
 +            android.util.Log.w("ImageFsInstaller", "pruneUnused failed", t);
 +        }
