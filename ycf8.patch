@@ -2848,3 +2848,63 @@ index d17bae8..1f1524f 100644
      </string-array>
      <string-array name="graphics_driver_entries">
          <item>Wrapper</item>
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
+index fce2672..9e2a0fa 100644
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
++++ b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
+@@ -143,6 +143,7 @@ public abstract class ImageFsInstaller {
+             });
+ 
+             if (success) {
++                pruneUnused(rootDir);
+                 installWineFromAssets(dialog, activity);
+                 installDriversFromAssets(dialog, activity);
+                 installOptionalGoldberg(activity);
+@@ -194,6 +195,7 @@ public abstract class ImageFsInstaller {
+                     });
+ 
+             if (success) {
++                pruneUnused(rootDir);
+                 installWineFromAssets(null, activity);
+                 if (listener != null) activity.runOnUiThread(() -> listener.onProgress(88));
+                 installDriversFromAssets(null, activity);
+@@ -215,6 +217,39 @@ public abstract class ImageFsInstaller {
+         });
+     }
+ 
++    // YCF: remove files from the extracted imagefs that Wine/Winlator never use (SVG stack,
++    // debug layers, overlay, CLI tools, docs, translations). Saves ~380 MB of storage.
++    private static void pruneUnused(File rootDir) {
++        try {
++            File usr = new File(rootDir, "usr");
++            File lib = new File(usr, "lib");
++            File bin = new File(usr, "bin");
++            File share = new File(usr, "share");
++            File gst = new File(lib, "gstreamer-1.0");
++
++            File[] libs = lib.listFiles();
++            if (libs != null) for (File f : libs) {
++                String n = f.getName();
++                if (n.startsWith("librsvg-2.so") || n.equals("libVkLayer_api_dump.so")) FileUtils.delete(f);
++            }
++            FileUtils.delete(new File(gst, "libgstnvcodec.so"));
++            FileUtils.delete(new File(gst, "libgstrsvg.so"));
++            FileUtils.delete(new File(lib, "gdk-pixbuf-2.0"));
++            FileUtils.delete(new File(lib, "mangohud"));
++
++            String[] tools = {"rsvg-convert", "aomenc", "aomdec", "x264", "lame", "rubberband", "rubberband-r3",
++                    "vmaf", "fftw-wisdom", "allafplay", "aldirect", "aldebug", "gi-compile-repository", "hb-info",
++                    "hb-view", "pango-view", "cacademo", "srt-tunnel", "srt-live-transmit", "srt-file-transmit",
++                    "opj_compress", "opj_decompress", "opj_dump", "SvtAv1EncApp"};
++            for (String t : tools) FileUtils.delete(new File(bin, t));
++
++            String[] dirs = {"doc", "man", "info", "locale", "i18n", "gtk-doc", "aclocal", "vala", "zsh", "cmake", "util-macros"};
++            for (String d : dirs) FileUtils.delete(new File(share, d));
++        } catch (Throwable t) {
++            android.util.Log.w("ImageFsInstaller", "pruneUnused failed", t);
++        }
++    }
++
+     public static boolean installIfNeeded(final MainActivity activity, onInstallationFinish callback) {
+         ImageFs imageFs = ImageFs.find(activity);
+         
