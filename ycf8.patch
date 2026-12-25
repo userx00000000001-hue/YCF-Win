@@ -60109,11 +60109,9 @@ index a85a6f4..a7264d8 100644
              String[] names = context.getAssets().list("contents");
              if (names == null) return;
 diff --git a/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java b/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
-index 4180047..c04d50f 100644
 --- a/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
 +++ b/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
-@@ -5,7 +5,8 @@
- 
+@@ -6,6 +6,7 @@
      public static final String FEXCORE = "2611";
      public static final String WRAPPER = "System";
 -    public static final String WRAPPER_ADRENO = "turnip27.0.0";
