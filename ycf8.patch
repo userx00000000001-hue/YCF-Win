@@ -99528,3 +99528,1038 @@ index 0000000..a9a6bce
 +        <item name="colorControlActivated">#FFA726</item>
 +    </style>
 +</resources>
+diff --git a/app/build.gradle b/app/build.gradle
+index 556172a..7636e21 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -145,41 +145,6 @@ tasks.register("downloadComponentTools") {
+         }
+     }
+ }
+-// Pin the bundled driver to a verified Freedreno release, independent of the
+-// downloadable Components catalog. Never silently substitute another build.
+-def bundledFreedrenoAssets = layout.buildDirectory.dir("generated/freedreno-assets")
+-tasks.register("downloadBundledFreedreno") {
+-    def targetFile = bundledFreedrenoAssets.map { it.file("graphics_driver/opengl_freedreno.zip") }
+-    String sha256 = "38b1a84e14d9b1fbb6bd697918c4e952113c1f5dbdfd06bfcf8ff98adc75d4b9"
+-    String releaseURL = "https://github.com/StevenMXZ/Freedreno/releases/download/freedreno-dri3-dfa64af-10-1/Freedreno-DRI3-dfa64af.zip"
+-    inputs.property("releaseURL", releaseURL)
+-    inputs.property("sha256", sha256)
+-    outputs.file(targetFile)
+-    def valid = { File file ->
+-        file.isFile() && file.length() == 5425687L &&
+-                MessageDigest.getInstance("SHA-256").digest(file.bytes).encodeHex().toString() == sha256
+-    }
+-    outputs.upToDateWhen { valid(targetFile.get().asFile) }
+-    doLast {
+-        File target = targetFile.get().asFile
+-        if (valid(target)) return
+-        target.parentFile.mkdirs()
+-        File partial = new File(target.parentFile, target.name + ".part")
+-        try {
+-            def connection = new URL(releaseURL).openConnection()
+-            connection.setConnectTimeout(30000)
+-            connection.setReadTimeout(120000)
+-            connection.setRequestProperty("User-Agent", "Winlator-Ludashi-build")
+-            connection.getInputStream().withCloseable { input ->
+-                partial.withOutputStream { output -> output << input }
+-            }
+-            if (!valid(partial)) throw new GradleException("Bundled Freedreno SHA-256 verification failed")
+-            java.nio.file.Files.move(partial.toPath(), target.toPath(),
+-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+-        } finally { partial.delete() }
+-    }
+-}
+-preBuild.dependsOn(downloadBundledFreedreno)
+ preBuild.dependsOn(downloadImageFS)
+ preBuild.dependsOn(downloadComponentTools)
+ 
+@@ -204,7 +169,6 @@ preBuild.dependsOn(tasks.named("preparePulseAudioCpp"))
+ android {
+     sourceSets.main.assets.srcDir(pulseAudioAssets)
+     sourceSets.main.jniLibs.srcDir(layout.buildDirectory.dir("generated/component-tools"))
+-    sourceSets.main.assets.srcDir(bundledFreedrenoAssets)
+ 
+     // Optional compile-time bundling of proprietary QNN HTP v81 + FSR 4.1.1 assets
+     // (pass -PwinlatorFsr4Npu=true -PwinlatorFsr4AssetsDir=<dir>; OFF by default, and
+diff --git a/app/src/main/java/com/winlator/cmod/MainActivity.java b/app/src/main/java/com/winlator/cmod/MainActivity.java
+index 529f692..9e3ff0e 100644
+--- a/app/src/main/java/com/winlator/cmod/MainActivity.java
++++ b/app/src/main/java/com/winlator/cmod/MainActivity.java
+@@ -125,6 +125,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+ 
+         super.onCreate(savedInstanceState);
+         com.winlator.cmod.ui.UiStrings.install(this);
++        com.winlator.cmod.contents.OpenGLDriverManager.purgeLegacyBundled(this); // YCF: remove the old bundled Freedreno
+         com.winlator.cmod.ui.toast.ForegroundActivityTracker.install(getApplication());
+         orientationLocked = sharedPreferences.getBoolean(PREF_ORIENTATION_LOCKED, false);
+         orientationMode = sharedPreferences.getString(PREF_ORIENTATION_MODE, ORIENTATION_MODE_AUTO);
+diff --git a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+index f48f91b..c0c7da4 100644
+--- a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
++++ b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
+@@ -3359,7 +3359,9 @@ public class XServerDisplayActivity extends AppCompatActivity {
+     private String openGlLibraryPath;
+ 
+     private String getSelectedOpenGLDriver() {
+-        return "freedreno".equalsIgnoreCase(graphicsDriver) ? "freedreno" : "zink";
++        // YCF: Freedreno is no longer bundled; without an installed build OpenGL falls back to Zink.
++        return "freedreno".equalsIgnoreCase(graphicsDriver)
++                && new com.winlator.cmod.contents.OpenGLDriverManager(this).hasInstalledFreedreno() ? "freedreno" : "zink";
+     }
+ 
+     private void extractOpenGLDriver(File rootDir) {
+diff --git a/app/src/main/java/com/winlator/cmod/contents/OpenGLDriverManager.java b/app/src/main/java/com/winlator/cmod/contents/OpenGLDriverManager.java
+index 1f2b4a8..4c3d200 100644
+--- a/app/src/main/java/com/winlator/cmod/contents/OpenGLDriverManager.java
++++ b/app/src/main/java/com/winlator/cmod/contents/OpenGLDriverManager.java
+@@ -14,6 +14,14 @@ import java.util.zip.*;
+ /** Versioned OpenGL packages. Selecting a driver never overwrites imagefs/usr/lib. */
+ public final class OpenGLDriverManager {
+     public static final String BUNDLED = "Bundled";
++    /** YCF: no Freedreno is shipped in the APK any more; "Bundled"/"Auto" means the newest installed build. */
++    public boolean hasInstalledFreedreno() { return versions().size() > 1; }
++
++    public static void purgeLegacyBundled(Context context) {
++        try { FileUtils.delete(new File(new File(context.getFilesDir(), "opengl-bundled-v1"), "freedreno-dfa64af")); }
++        catch (Exception ignored) {}
++    }
++
+     private final Context context;
+     public OpenGLDriverManager(Context context) { this.context = context.getApplicationContext(); }
+     private File root() { return ContentsManager.getContentTypeDir(context, ContentProfile.ContentType.CONTENT_TYPE_FREEDRENO); }
+@@ -48,7 +56,7 @@ public final class OpenGLDriverManager {
+ 
+     /** Stable IDs remain stored in settings; only presentation uses the Mesa version. */
+     public String versionLabel(String id) {
+-        if (id == null || id.isEmpty() || BUNDLED.equals(id)) return "26.3.0";
++        if (id == null || id.isEmpty() || BUNDLED.equals(id)) return "Auto";
+         if (!id.equals(new File(id).getName()) || id.equals(".") || id.equals("..")) return id;
+         try {
+             JSONObject meta = new JSONObject(FileUtils.readString(new File(new File(root(), id), "meta.json")));
+@@ -142,6 +150,11 @@ public final class OpenGLDriverManager {
+     }
+ 
+     public synchronized File resolve(String driver, String selected) throws Exception {
++        if ("freedreno".equals(driver) && (selected == null || selected.isEmpty() || BUNDLED.equals(selected))) {
++            List<String> installed = versions();
++            if (installed.size() < 2) throw new IOException("No Freedreno driver installed");
++            selected = installed.get(installed.size() - 1);
++        }
+         if ("freedreno".equals(driver) && selected != null && !selected.isEmpty() && !BUNDLED.equals(selected)) {
+             if (!versions().contains(selected)) throw new IOException("Selected Freedreno version is not installed: " + selected);
+             File dir = new File(root(), selected);
+diff --git a/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java b/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
+index af03669..e7d925c 100644
+--- a/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
++++ b/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
+@@ -3,7 +3,7 @@ package com.winlator.cmod.core;
+ public abstract class DefaultVersion {
+     public static final String BOX64 = "0.4.5";
+     public static final String WOWBOX64 = "0.4.2";
+-    public static final String FEXCORE = "2611";
++    public static final String FEXCORE = "2612";
+     public static final String WRAPPER = "System";
+     public static final String WRAPPER_ADRENO =
+             android.os.Build.VERSION.SDK_INT >= 30 ? "ycf turnip" : "turnip27.0.0";
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerAdvancedComposeDialog.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerAdvancedComposeDialog.kt
+index e7d3e8f..ea911f0 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerAdvancedComposeDialog.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerAdvancedComposeDialog.kt
+@@ -1,6 +1,8 @@
+ package com.winlator.cmod.ui.container
+ 
+ import com.winlator.cmod.ui.uiOptionLabel
++import com.winlator.cmod.ui.settings.InlineDropdown
++import com.winlator.cmod.ui.settings.InlineMenuItem
+ import com.winlator.cmod.ui.uiStr
+ import android.app.Dialog
+ import android.content.Context
+@@ -466,8 +468,8 @@ private fun AdvancedToggle(label: String, checked: Boolean, enabled: Boolean, on
+ @Composable
+ private fun AdvancedChoice(label: String, selected: String, entries: List<String>, onSelected: (String) -> Unit) {
+     var expanded by remember { mutableStateOf(false) }
+-    Box {
+-        Surface(onClick = { expanded = true }, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
++    Column(Modifier.fillMaxWidth()) {
++        Surface(onClick = { expanded = !expanded }, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+             Row(
+                 Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 9.dp),
+                 verticalAlignment = Alignment.CenterVertically
+@@ -479,9 +481,9 @@ private fun AdvancedChoice(label: String, selected: String, entries: List<String
+                 Icon(Icons.Outlined.KeyboardArrowDown, null)
+             }
+         }
+-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
++        InlineDropdown(expanded = expanded, onDismissRequest = { expanded = false }) {
+             entries.forEach { value ->
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = { Text(uiOptionLabel(value)) },
+                     trailingIcon = { if (value == selected) Icon(Icons.Outlined.Check, null) },
+                     onClick = { expanded = false; onSelected(value) }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSectionComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSectionComposeHost.kt
+index c04b7a8..85bb2b8 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSectionComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSectionComposeHost.kt
+@@ -1,6 +1,8 @@
+ package com.winlator.cmod.ui.container
+ 
+ import com.winlator.cmod.R
++import com.winlator.cmod.ui.settings.InlineDropdown
++import com.winlator.cmod.ui.settings.InlineMenuItem
+ import com.winlator.cmod.ui.uiStr
+ import android.content.Context
+ import androidx.compose.foundation.BorderStroke
+@@ -713,9 +715,9 @@ private fun ChoiceSetting(
+     onSelected: (String) -> Unit
+ ) {
+     var expanded by remember { mutableStateOf(false) }
+-    Box {
++    Column(Modifier.fillMaxWidth()) {
+         Surface(
+-            onClick = { expanded = true },
++            onClick = { expanded = !expanded },
+             modifier = Modifier.fillMaxWidth(),
+             color = Color.Transparent
+         ) {
+@@ -741,64 +743,36 @@ private fun ChoiceSetting(
+                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+             }
+         }
+-    }
+-    if (expanded) {
+-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+-        ModalBottomSheet(
+-            onDismissRequest = { expanded = false },
+-            sheetState = sheetState,
+-            containerColor = MaterialTheme.colorScheme.surface,
+-            tonalElevation = 0.dp
+-        ) {
+-            Column(
+-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 20.dp)
+-            ) {
+-                Text(
+-                    label,
+-                    style = MaterialTheme.typography.titleLarge,
+-                    fontWeight = FontWeight.SemiBold,
+-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+-                )
+-                Text(
+-                    uiStr(R.string.ui_choose_an_option),
+-                    style = MaterialTheme.typography.bodyMedium,
+-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                    modifier = Modifier.padding(horizontal = 8.dp).padding(bottom = 10.dp)
+-                )
+-                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+-                    items(entries.toList(), key = { it }) { value ->
+-                        val installed = installedEntries.any { it.equals(value, ignoreCase = true) }
+-                                || value.equals(selected, ignoreCase = true)
+-                        Surface(
+-                            onClick = {
+-                                expanded = false
+-                                if (installed || onInstall == null) onSelected(value)
+-                                else onInstall(value)
+-                            },
+-                            modifier = Modifier.fillMaxWidth().alpha(if (installed) 1f else 0.48f),
+-                            shape = RoundedCornerShape(10.dp),
+-                            color = if (value == selected)
+-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.52f)
+-                            else Color.Transparent
+-                        ) {
+-                            Row(
+-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+-                                verticalAlignment = Alignment.CenterVertically
+-                            ) {
+-                                Text(value, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+-                                if (value == selected) {
+-                                    Icon(Icons.Outlined.Check, null)
+-                                } else if (!installed) {
+-                                    Text(
+-                                        uiStr(R.string.ui_download_2),
+-                                        style = MaterialTheme.typography.labelMedium,
+-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+-                                    )
+-                                }
+-                            }
++        // YCF: the options expand right under the row instead of opening a bottom sheet.
++        InlineDropdown(expanded = expanded) {
++            entries.forEach { value ->
++                val installed = installedEntries.any { it.equals(value, ignoreCase = true) }
++                        || value.equals(selected, ignoreCase = true)
++                InlineMenuItem(
++                    text = {
++                        Text(
++                            value,
++                            style = MaterialTheme.typography.bodyLarge,
++                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (installed) 1f else 0.48f)
++                        )
++                    },
++                    trailingIcon = {
++                        if (value == selected) {
++                            Icon(Icons.Outlined.Check, null)
++                        } else if (!installed) {
++                            Text(
++                                uiStr(R.string.ui_download_2),
++                                style = MaterialTheme.typography.labelMedium,
++                                color = MaterialTheme.colorScheme.onSurfaceVariant
++                            )
+                         }
++                    },
++                    onClick = {
++                        expanded = false
++                        if (installed || onInstall == null) onSelected(value)
++                        else onInstall(value)
+                     }
+-                }
++                )
+             }
+         }
+     }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
+index cd4284e..9b3ae6b 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
+@@ -1,6 +1,8 @@
+ package com.winlator.cmod.ui.container
+ 
+ import com.winlator.cmod.ui.uiOptionLabel
++import com.winlator.cmod.ui.settings.InlineDropdown
++import com.winlator.cmod.ui.settings.InlineMenuItem
+ import com.winlator.cmod.R
+ import com.winlator.cmod.ui.uiStr
+ import android.graphics.Color as AndroidColor
+@@ -264,8 +266,8 @@ private fun SSReadOnly(label: String, value: String) {
+ @Composable
+ private fun SSChoice(label: String, selected: String, entries: Array<String>, onSelected: (String) -> Unit) {
+     var open by remember { mutableStateOf(false) }
+-    Box {
+-        Surface(onClick = { open = true }, color = Color.Transparent) {
++    Column(Modifier.fillMaxWidth()) {
++        Surface(onClick = { open = !open }, color = Color.Transparent) {
+             Row(
+                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                 verticalAlignment = Alignment.CenterVertically
+@@ -277,9 +279,9 @@ private fun SSChoice(label: String, selected: String, entries: Array<String>, on
+                 Icon(Icons.Outlined.KeyboardArrowDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+             }
+         }
+-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
++        InlineDropdown(expanded = open, onDismissRequest = { open = false }) {
+             entries.forEach { value ->
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = { Text(uiOptionLabel(value)) },
+                     trailingIcon = { if (value.equals(selected, true)) Icon(Icons.Outlined.Check, null) },
+                     onClick = { open = false; onSelected(value) }
+@@ -292,9 +294,9 @@ private fun SSChoice(label: String, selected: String, entries: Array<String>, on
+ @Composable
+ private fun SSCompactChoice(selected: String, entries: Array<String>, onSelected: (String) -> Unit) {
+     var open by remember { mutableStateOf(false) }
+-    Box {
++    Column(Modifier.fillMaxWidth()) {
+         Surface(
+-            onClick = { open = true },
++            onClick = { open = !open },
+             modifier = Modifier.fillMaxWidth(),
+             shape = RoundedCornerShape(9.dp),
+             color = MaterialTheme.colorScheme.surface,
+@@ -308,9 +310,9 @@ private fun SSCompactChoice(selected: String, entries: Array<String>, onSelected
+                 Icon(Icons.Outlined.KeyboardArrowDown, null, modifier = Modifier.size(18.dp))
+             }
+         }
+-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
++        InlineDropdown(expanded = open, onDismissRequest = { open = false }) {
+             entries.forEach { value ->
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = { Text(uiOptionLabel(value)) },
+                     trailingIcon = { if (value == selected) Icon(Icons.Outlined.Check, null) },
+                     onClick = { open = false; onSelected(value) }
+diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
+index 48bf351..2230321 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
+@@ -1,6 +1,8 @@
+ package com.winlator.cmod.ui.container
+ 
+ import com.winlator.cmod.ui.uiOptionLabel
++import com.winlator.cmod.ui.settings.InlineDropdown
++import com.winlator.cmod.ui.settings.InlineMenuItem
+ import com.winlator.cmod.ui.uiStr
+ import androidx.compose.foundation.BorderStroke
+ import androidx.compose.foundation.layout.Box
+@@ -221,8 +223,8 @@ private fun VCReadOnly(label: String, value: String) {
+ @Composable
+ private fun VCChoice(label: String, selected: String, entries: Array<String>, onSelected: (String) -> Unit) {
+     var open by remember { mutableStateOf(false) }
+-    Box {
+-        Surface(onClick = { open = true }, color = Color.Transparent) {
++    Column(Modifier.fillMaxWidth()) {
++        Surface(onClick = { open = !open }, color = Color.Transparent) {
+             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                 Column(Modifier.weight(1f)) {
+                     Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+@@ -231,9 +233,9 @@ private fun VCChoice(label: String, selected: String, entries: Array<String>, on
+                 Icon(Icons.Outlined.KeyboardArrowDown, null)
+             }
+         }
+-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
++        InlineDropdown(expanded = open, onDismissRequest = { open = false }) {
+             entries.forEach { value ->
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = { Text(uiOptionLabel(value)) },
+                     trailingIcon = { if (value.equals(selected, true)) Icon(Icons.Outlined.Check, null) },
+                     onClick = { open = false; onSelected(value) }
+@@ -246,8 +248,8 @@ private fun VCChoice(label: String, selected: String, entries: Array<String>, on
+ @Composable
+ private fun VCDownloadChoice(label: String, selected: String, entries: Array<String>, installed: Set<String>, type: String, callbacks: ContainerInlineCallbacks, onSelected: (String) -> Unit) {
+     var open by remember { mutableStateOf(false) }
+-    Box {
+-        Surface(onClick = { open = true }, color = Color.Transparent) {
++    Column(Modifier.fillMaxWidth()) {
++        Surface(onClick = { open = !open }, color = Color.Transparent) {
+             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                 Column(Modifier.weight(1f)) {
+                     Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+@@ -256,10 +258,10 @@ private fun VCDownloadChoice(label: String, selected: String, entries: Array<Str
+                 Icon(Icons.Outlined.KeyboardArrowDown, null)
+             }
+         }
+-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
++        InlineDropdown(expanded = open, onDismissRequest = { open = false }) {
+             entries.forEach { value ->
+                 val ready = value.equals("None", true) || installed.any { it.equals(value, true) } || value.equals(selected, true)
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = {
+                         Row(verticalAlignment = Alignment.CenterVertically) {
+                             Text(uiOptionLabel(value), Modifier.weight(1f))
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/AppLanguageSettings.kt b/app/src/main/java/com/winlator/cmod/ui/settings/AppLanguageSettings.kt
+index 434c10f..21b9b45 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/AppLanguageSettings.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/AppLanguageSettings.kt
+@@ -53,9 +53,9 @@ fun AppLanguagePreference() {
+         stringResource(R.string.app_language_pt_br)
+     )
+     var expanded by remember { mutableStateOf(false) }
+-    Box {
++    Column(Modifier.fillMaxWidth()) {
+         Row(
+-            modifier = Modifier.fillMaxWidth().clickable { expanded = true }.padding(16.dp),
++            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(16.dp),
+             horizontalArrangement = Arrangement.spacedBy(12.dp),
+             verticalAlignment = Alignment.CenterVertically
+         ) {
+@@ -70,9 +70,9 @@ fun AppLanguagePreference() {
+             }
+             Icon(Icons.Outlined.KeyboardArrowDown, null)
+         }
+-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
++        InlineDropdown(expanded = expanded, onDismissRequest = { expanded = false }) {
+             AppLanguageSettings.supportedTags.forEachIndexed { index, tags ->
+-                DropdownMenuItem(text = { Text(labels[index]) }, onClick = {
++                InlineMenuItem(text = { Text(labels[index]) }, onClick = {
+                     expanded = false
+                     selected = tags
+                     AppLanguageSettings.select(tags)
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/InlineChoice.kt b/app/src/main/java/com/winlator/cmod/ui/settings/InlineChoice.kt
+new file mode 100644
+index 0000000..5a31ea1
+--- /dev/null
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/InlineChoice.kt
+@@ -0,0 +1,71 @@
++package com.winlator.cmod.ui.settings
++
++import androidx.compose.animation.AnimatedVisibility
++import androidx.compose.animation.expandVertically
++import androidx.compose.animation.fadeIn
++import androidx.compose.animation.fadeOut
++import androidx.compose.animation.shrinkVertically
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.width
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++
++/**
++ * YCF: option lists no longer open as a floating popup. They expand right under the row, in the same
++ * style as the FEXCore preset list. The signature mirrors DropdownMenu so every picker could be switched
++ * by only changing the container (Box -> Column) and the names.
++ */
++@Composable
++internal fun InlineDropdown(
++    expanded: Boolean,
++    onDismissRequest: () -> Unit = {},
++    modifier: Modifier = Modifier,
++    content: @Composable ColumnScope.() -> Unit
++) {
++    AnimatedVisibility(
++        visible = expanded,
++        enter = expandVertically() + fadeIn(),
++        exit = shrinkVertically() + fadeOut()
++    ) {
++        Column(
++            Modifier
++                .fillMaxWidth()
++                .padding(start = 18.dp, end = 4.dp, bottom = 6.dp),
++            content = content
++        )
++    }
++}
++
++@Composable
++internal fun InlineMenuItem(
++    text: @Composable () -> Unit,
++    onClick: () -> Unit,
++    modifier: Modifier = Modifier,
++    leadingIcon: (@Composable () -> Unit)? = null,
++    trailingIcon: (@Composable () -> Unit)? = null,
++    enabled: Boolean = true
++) {
++    Row(
++        modifier
++            .fillMaxWidth()
++            .heightIn(min = 48.dp)
++            .clickable(enabled = enabled, onClick = onClick)
++            .padding(horizontal = 12.dp, vertical = 6.dp),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(12.dp)
++    ) {
++        if (leadingIcon != null) leadingIcon()
++        Column(Modifier.weight(1f)) { text() }
++        if (trailingIcon != null) trailingIcon()
++    }
++}
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
+index ff49b5e..0fd3a9d 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
+@@ -539,9 +539,9 @@ internal fun SettingChoice(
+     val displaySelected = settingChoiceSelected(label, selected)
+     val displayEntries = settingChoiceEntries(label, entries)
+     Column(Modifier.fillMaxWidth()) {
+-        Box(Modifier.fillMaxWidth()) {
++        Column(Modifier.fillMaxWidth()) {
+             Surface(
+-                onClick = { expanded = true },
++                onClick = { expanded = !expanded },
+                 modifier = Modifier.fillMaxWidth(),
+                 color = Color.Transparent
+             ) {
+@@ -562,13 +562,13 @@ internal fun SettingChoice(
+                     Icon(Icons.Outlined.KeyboardArrowDown, null)
+                 }
+             }
+-            DropdownMenu(
++            InlineDropdown(
+                 expanded = expanded,
+                 onDismissRequest = { expanded = false },
+                 modifier = Modifier.widthIn(min = 220.dp, max = 420.dp).heightIn(max = 480.dp)
+             ) {
+                 displayEntries.distinct().forEach { value ->
+-                    DropdownMenuItem(
++                    InlineMenuItem(
+                         text = { Text(settingDisplayLabel(value), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                         trailingIcon = { if (value == displaySelected) Icon(Icons.Outlined.Check, null) },
+                         onClick = {
+@@ -610,8 +610,8 @@ internal fun SettingWineRuntimeChoice(
+     var expanded by remember { mutableStateOf(false) }
+     var filter by remember { mutableStateOf("All") }
+     val selectedOption = options.firstOrNull { it.id == selectedId }
+-    Box(Modifier.fillMaxWidth()) {
+-        Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
++    Column(Modifier.fillMaxWidth()) {
++        Surface(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+             Row(
+                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                 verticalAlignment = Alignment.CenterVertically
+@@ -629,7 +629,7 @@ internal fun SettingWineRuntimeChoice(
+                 Icon(Icons.Outlined.KeyboardArrowDown, null)
+             }
+         }
+-        DropdownMenu(
++        InlineDropdown(
+             expanded = expanded,
+             onDismissRequest = { expanded = false },
+             modifier = Modifier.widthIn(min = 260.dp, max = 460.dp).heightIn(max = 500.dp)
+@@ -654,7 +654,7 @@ internal fun SettingWineRuntimeChoice(
+             }
+             visible.forEach { option ->
+                 val busy = "wine:${option.id}" in installing
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = {
+                         Column {
+                             Text(option.label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (option.installed) 1f else .52f))
+@@ -703,8 +703,8 @@ internal fun SettingInstallChoice(
+             (catalog.installed.firstOrNull { it == preferred } ?: catalog.installed.lastOrNull())?.let(onSelected)
+         }
+     }
+-    Box(Modifier.fillMaxWidth()) {
+-        Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
++    Column(Modifier.fillMaxWidth()) {
++        Surface(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+             Row(
+                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                 verticalAlignment = Alignment.CenterVertically
+@@ -716,7 +716,7 @@ internal fun SettingInstallChoice(
+                 Icon(Icons.Outlined.KeyboardArrowDown, null)
+             }
+         }
+-        DropdownMenu(
++        InlineDropdown(
+             expanded = expanded,
+             onDismissRequest = { expanded = false },
+             modifier = Modifier.widthIn(min = 240.dp, max = 440.dp).heightIn(max = 480.dp)
+@@ -735,7 +735,7 @@ internal fun SettingInstallChoice(
+             }.forEach { value ->
+                 val available = catalog.installed.any { it.equals(value, ignoreCase = true) }
+                 val busy = "$prefix:$value" in installing
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = {
+                         Column {
+                             Text(value, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (available) 1f else .52f))
+@@ -776,8 +776,8 @@ internal fun SettingDriverChoice(
+     var expanded by remember { mutableStateOf(false) }
+     var filter by remember { mutableStateOf("All") }
+     val selectedOption = options.firstOrNull { it.id.equals(selected, ignoreCase = true) }
+-    Box(Modifier.fillMaxWidth()) {
+-        Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
++    Column(Modifier.fillMaxWidth()) {
++        Surface(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+             Row(
+                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
+                 verticalAlignment = Alignment.CenterVertically
+@@ -795,7 +795,7 @@ internal fun SettingDriverChoice(
+                 Icon(Icons.Outlined.KeyboardArrowDown, null)
+             }
+         }
+-        DropdownMenu(
++        InlineDropdown(
+             expanded = expanded,
+             onDismissRequest = { expanded = false },
+             modifier = Modifier.widthIn(min = 260.dp, max = 460.dp).heightIn(max = 500.dp)
+@@ -811,7 +811,7 @@ internal fun SettingDriverChoice(
+                 option.installed && (filter == "All" || tagOf(option) == filter)
+             }.forEach { option ->
+                 val busy = "driver:${option.remoteUrl ?: option.id}" in installing
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = {
+                         Column {
+                             Text(option.label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (option.installed) 1f else .52f))
+diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+index faec455..7401f47 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+@@ -3,6 +3,8 @@
+ package com.winlator.cmod.ui.shortcut
+ 
+ import com.winlator.cmod.ui.uiOptionLabel
++import com.winlator.cmod.ui.settings.InlineDropdown
++import com.winlator.cmod.ui.settings.InlineMenuItem
+ import com.winlator.cmod.ui.uiStr
+ 
+ import android.app.Activity
+@@ -1674,7 +1676,7 @@ private fun QuickMenuRow(
+ ) {
+     var expanded by remember { mutableStateOf(false) }
+     val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+-    Box {
++    Column(Modifier.fillMaxWidth()) {
+         Row(
+             Modifier
+                 .fillMaxWidth()
+@@ -1682,7 +1684,7 @@ private fun QuickMenuRow(
+                 .combinedClickable(
+                     onClick = {
+                         // Rows without a value (Settings / Remove) act immediately.
+-                        if (value == null) onPick("") else if (options.isNotEmpty()) expanded = true
++                        if (value == null) onPick("") else if (options.isNotEmpty()) expanded = !expanded
+                     },
+                     onLongClick = onLongPress
+                 )
+@@ -1704,9 +1706,9 @@ private fun QuickMenuRow(
+                 )
+             }
+         }
+-        DropdownMenu(expanded, { expanded = false }) {
++        InlineDropdown(expanded, { expanded = false }) {
+             options.forEach { (id, text) ->
+-                DropdownMenuItem(
++                InlineMenuItem(
+                     text = { Text(text, maxLines = 1) },
+                     modifier = Modifier.heightIn(min = 48.dp),
+                     onClick = { expanded = false; onPick(id) }
+diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
+index 391918f..cd7eae1 100644
+--- a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
++++ b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
+@@ -98,8 +98,6 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+             File destination) {
+         ContentProfile profile = resolveInstalledRuntimeProfile(type, version);
+         if (profile != null) return contentsManager.applyContent(profile);
+-        if (type == ContentProfile.ContentType.CONTENT_TYPE_FEXCORE && "2611".equals(version))
+-            destination = environment.getImageFs().getRootDir();
+         return TarCompressorUtils.extract(
+                 TarCompressorUtils.Type.ZSTD,
+                 context,
+@@ -169,6 +167,11 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+             fexcoreVersion = shortcut.getExtra("fexcoreVersion", shortcut.container.getFEXCoreVersion());
+         }
+ 
++        // YCF: the built-in FEXCore 2611 was removed; old containers/shortcuts move to the installed default.
++        if ("2611".equals(fexcoreVersion)
++                && resolveInstalledRuntimeProfile(ContentProfile.ContentType.CONTENT_TYPE_FEXCORE, "2611") == null)
++            fexcoreVersion = com.winlator.cmod.core.DefaultVersion.FEXCORE;
++
+         Log.d("GuestProgramLauncherComponent", "box64Version in use: " + wowbox64Version);
+         Log.d("GuestProgramLauncherComponent", "fexcoreVersion in use: " + fexcoreVersion);
+ 
+@@ -191,7 +194,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+                 ContentProfile.ContentType.CONTENT_TYPE_FEXCORE, fexcoreVersion);
+         boolean fexcoreFilesMissing = fexcoreProfile != null
+                 && !contentsManager.isContentApplied(fexcoreProfile);
+-        boolean bundledUnixlibs = fexcoreProfile == null && "2611".equals(fexcoreVersion);
++        boolean bundledUnixlibs = false; // YCF: no built-in FEXCore any more, only installed ones
+         File unixlibDir = new File(rootDir, "usr/lib/wine/aarch64-unix");
+         boolean bundledUnixlibsMissing = bundledUnixlibs
+                 && (!"2611-unixlibs".equals(container.getExtra("fexcoreBundledRevision"))
+diff --git a/app/src/main/res/values/arrays.xml b/app/src/main/res/values/arrays.xml
+index 1f1524f..3226daa 100644
+--- a/app/src/main/res/values/arrays.xml
++++ b/app/src/main/res/values/arrays.xml
+@@ -158,7 +158,7 @@
+         <item>0.4.2</item>
+     </string-array>
+     <string-array name="fexcore_version_entries">
+-        <item>2611</item>
++        <item>2612</item>
+     </string-array>
+     <string-array name="desktop_theme_entries">
+         <item>Light</item>
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+--- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
+@@ -422,6 +422,15 @@
+                 leadingIcon = { Icon(Icons.Outlined.Check, null) },
+                 onClick = { menuExpanded = false; onToggleSelect() }
+             )
++            val editorContext = LocalContext.current
++            val editorFile = File(entry.path)
++            if (!entry.isDirectory && TextFileEditor.isEditable(editorFile)) {
++                DropdownMenuItem(
++                    text = { Text(if (editorContext.resources.configuration.locales[0].language == "ar") "تعديل" else "Edit") },
++                    leadingIcon = { Text("✎") },
++                    onClick = { menuExpanded = false; TextFileEditor.open(editorContext, editorFile) }
++                )
++            }
+             if (entry.isExecutable) {
+                 DropdownMenuItem(
+                     text = { Text(uiStr(R.string.ui_run_open)) },
+diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/TextFileEditor.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/TextFileEditor.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/TextFileEditor.kt
+@@ -0,0 +1,289 @@
++package com.winlator.cmod.ui.filemanager
++
++import android.app.AlertDialog
++import android.app.Dialog
++import android.content.Context
++import android.graphics.Color
++import android.graphics.Typeface
++import android.os.Build
++import android.text.Editable
++import android.text.InputType
++import android.text.Spanned
++import android.text.TextWatcher
++import android.text.style.BackgroundColorSpan
++import android.view.Gravity
++import android.view.KeyEvent
++import android.view.View
++import android.view.ViewGroup.LayoutParams.MATCH_PARENT
++import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
++import android.view.WindowInsets
++import android.view.WindowManager
++import android.view.inputmethod.EditorInfo
++import android.widget.Button
++import android.widget.EditText
++import android.widget.LinearLayout
++import android.widget.TextView
++import android.widget.Toast
++import java.io.File
++import java.nio.ByteBuffer
++import java.nio.charset.Charset
++import java.nio.charset.CodingErrorAction
++
++/** YCF: built-in editor for small text files (ini, xml, cfg...) with line search. */
++object TextFileEditor {
++    private const val MAX_BYTES = 1024L * 1024L
++    private val EXTENSIONS = setOf(
++        "ini", "xml", "cfg", "conf", "config", "txt", "json", "reg", "bat", "cmd", "inf", "log",
++        "properties", "prop", "yaml", "yml", "toml", "lua", "csv", "md", "sh", "settings", "opt"
++    )
++
++    fun isEditable(file: File): Boolean = file.extension.lowercase() in EXTENSIONS
++
++    private class Loaded(val text: String, val charset: Charset, val bom: ByteArray, val crlf: Boolean)
++
++    private fun decodeStrict(bytes: ByteArray, offset: Int, charset: Charset): String =
++        charset.newDecoder()
++            .onMalformedInput(CodingErrorAction.REPORT)
++            .onUnmappableCharacter(CodingErrorAction.REPORT)
++            .decode(ByteBuffer.wrap(bytes, offset, bytes.size - offset))
++            .toString()
++
++    private fun load(file: File): Loaded {
++        val b = file.readBytes()
++        fun starts(vararg v: Int) = b.size >= v.size && v.indices.all { b[it] == v[it].toByte() }
++        var charset: Charset = Charsets.UTF_8
++        var bomSize = 0
++        when {
++            starts(0xEF, 0xBB, 0xBF) -> bomSize = 3
++            starts(0xFF, 0xFE) -> { charset = Charsets.UTF_16LE; bomSize = 2 }
++            starts(0xFE, 0xFF) -> { charset = Charsets.UTF_16BE; bomSize = 2 }
++        }
++        val raw = try {
++            decodeStrict(b, bomSize, charset)
++        } catch (e: java.nio.charset.CharacterCodingException) {
++            // Legacy ANSI files: ISO-8859-1 keeps every byte unchanged on save.
++            charset = Charsets.ISO_8859_1
++            bomSize = 0
++            String(b, charset)
++        }
++        require(raw.indexOf('\u0000') < 0) { "binary" }
++        return Loaded(raw.replace("\r\n", "\n"), charset, b.copyOf(bomSize), raw.contains("\r\n"))
++    }
++
++    private fun save(file: File, loaded: Loaded, text: String) {
++        val out = if (loaded.crlf) text.replace("\n", "\r\n") else text
++        check(loaded.charset.newEncoder().canEncode(out)) { "encoding" }
++        val target = file.canonicalFile
++        // Write beside the original first so a failure never leaves it half written.
++        val temp = File.createTempFile("ycf-edit", ".tmp", target.parentFile)
++        try {
++            temp.writeBytes(loaded.bom + out.toByteArray(loaded.charset))
++            if (!temp.renameTo(target)) temp.copyTo(target, overwrite = true)
++        } finally {
++            temp.delete()
++        }
++    }
++
++    fun open(context: Context, file: File) {
++        val arabic = context.resources.configuration.locales[0].language == "ar"
++        fun tr(en: String, ar: String) = if (arabic) ar else en
++        fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
++
++        if (file.length() > MAX_BYTES) {
++            toast(tr("File is larger than 1 MB", "الملف أكبر من 1 ميغابايت"))
++            return
++        }
++        val loaded = try {
++            load(file)
++        } catch (e: Exception) {
++            toast(tr("Cannot open this file as text", "لا يمكن فتح هذا الملف كنص"))
++            return
++        }
++
++        val density = context.resources.displayMetrics.density
++        fun dp(v: Int) = (v * density).toInt()
++        val dialog = Dialog(context, android.R.style.Theme_DeviceDefault_NoActionBar)
++        var savedText = loaded.text
++
++        fun row() = LinearLayout(context).apply {
++            orientation = LinearLayout.HORIZONTAL
++            gravity = Gravity.CENTER_VERTICAL
++            layoutDirection = View.LAYOUT_DIRECTION_LTR
++        }
++        fun button(label: String, action: () -> Unit) = Button(context).apply {
++            text = label
++            isAllCaps = false
++            minWidth = dp(48)
++            minimumWidth = dp(48)
++            setOnClickListener { action() }
++        }
++
++        val editor = EditText(context).apply {
++            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
++                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
++            imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
++            setHorizontallyScrolling(true)
++            isVerticalScrollBarEnabled = true
++            gravity = Gravity.TOP or Gravity.LEFT
++            textDirection = View.TEXT_DIRECTION_LTR
++            typeface = Typeface.MONOSPACE
++            textSize = 13f
++            setTextColor(Color.WHITE)
++            setBackgroundColor(Color.rgb(18, 18, 18))
++            setPadding(dp(10), dp(8), dp(10), dp(8))
++            setText(loaded.text)
++        }
++
++        val search = EditText(context).apply {
++            hint = tr("Search, or :line number", "ابحث، أو اكتب :رقم السطر")
++            setSingleLine(true)
++            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
++            setTextColor(Color.WHITE)
++            setHintTextColor(Color.GRAY)
++        }
++        val status = TextView(context).apply {
++            setTextColor(Color.LTGRAY)
++            setPadding(dp(12), 0, dp(12), dp(2))
++        }
++        var highlight: BackgroundColorSpan? = null
++        var matchStart = -1
++
++        fun clearHighlight() {
++            highlight?.let { editor.text.removeSpan(it) }
++            highlight = null
++        }
++        fun show(start: Int, end: Int) {
++            clearHighlight()
++            val span = BackgroundColorSpan(Color.rgb(170, 100, 0))
++            editor.text.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
++            highlight = span
++            editor.setSelection(start)
++            editor.post { editor.bringPointIntoView(start) }
++        }
++        fun find(forward: Boolean) {
++            val query = search.text.toString()
++            if (query.isEmpty()) return
++            val text = editor.text.toString()
++            val lineNumber = if (query.startsWith(":")) query.drop(1).trim().toIntOrNull() else null
++            if (lineNumber != null) {
++                var start = 0
++                var line = 1
++                while (line < lineNumber) {
++                    val next = text.indexOf('\n', start)
++                    if (next < 0) break
++                    start = next + 1
++                    line++
++                }
++                val end = text.indexOf('\n', start).let { if (it < 0) text.length else it }
++                show(start, end)
++                status.text = tr("Line $line", "السطر $line")
++                return
++            }
++            val matches = ArrayList<Int>()
++            var i = text.indexOf(query, 0, ignoreCase = true)
++            while (i >= 0) {
++                matches.add(i)
++                i = text.indexOf(query, i + query.length, ignoreCase = true)
++            }
++            if (matches.isEmpty()) {
++                clearHighlight()
++                matchStart = -1
++                status.text = tr("No results", "لا توجد نتائج")
++                return
++            }
++            val cursor = editor.selectionStart.coerceAtLeast(0)
++            val index = if (forward) {
++                val from = if (cursor == matchStart) cursor + 1 else cursor
++                matches.indexOfFirst { it >= from }.let { if (it < 0) 0 else it }
++            } else {
++                matches.indexOfLast { it < cursor }.let { if (it < 0) matches.lastIndex else it }
++            }
++            matchStart = matches[index]
++            show(matchStart, matchStart + query.length)
++            val line = text.substring(0, matchStart).count { it == '\n' } + 1
++            status.text = "${index + 1}/${matches.size}  •  " + tr("line $line", "السطر $line")
++        }
++        search.setOnEditorActionListener { _, _, event ->
++            if (event == null || event.action == KeyEvent.ACTION_DOWN) find(true)
++            true
++        }
++        search.addTextChangedListener(object : TextWatcher {
++            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
++            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
++            override fun afterTextChanged(s: Editable?) {
++                clearHighlight()
++                matchStart = -1
++                status.text = ""
++            }
++        })
++
++        fun saveNow() {
++            try {
++                val text = editor.text.toString()
++                save(file, loaded, text)
++                savedText = text
++                toast(tr("Saved", "تم الحفظ"))
++            } catch (e: IllegalStateException) {
++                toast(tr("These characters do not fit the file encoding", "بعض الحروف لا يدعمها ترميز الملف"))
++            } catch (e: Exception) {
++                toast(tr("Save failed: ", "فشل الحفظ: ") + e.message)
++            }
++        }
++        fun close() {
++            if (editor.text.toString() == savedText) {
++                dialog.dismiss()
++                return
++            }
++            AlertDialog.Builder(context)
++                .setMessage(tr("Discard unsaved changes?", "تجاهل التغييرات غير المحفوظة؟"))
++                .setPositiveButton(tr("Discard", "تجاهل")) { _, _ -> dialog.dismiss() }
++                .setNegativeButton(tr("Keep editing", "متابعة التعديل"), null)
++                .show()
++        }
++
++        val toolbar = row().apply {
++            addView(button("✕") { close() })
++            addView(TextView(context).apply {
++                text = file.name
++                setTextColor(Color.WHITE)
++                textSize = 15f
++                maxLines = 1
++                setPadding(dp(8), 0, dp(8), 0)
++            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
++            addView(button(tr("Save", "حفظ")) { saveNow() })
++        }
++        val searchRow = row().apply {
++            addView(search, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
++            addView(button("🔍") { find(true) })
++            addView(button("▲") { find(false) })
++            addView(button("▼") { find(true) })
++        }
++        val root = LinearLayout(context).apply {
++            orientation = LinearLayout.VERTICAL
++            setBackgroundColor(Color.rgb(28, 28, 28))
++            fitsSystemWindows = true
++            addView(toolbar)
++            addView(searchRow)
++            addView(status)
++            addView(editor, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
++        }
++        if (Build.VERSION.SDK_INT >= 30) {
++            root.setOnApplyWindowInsetsListener { view, insets ->
++                val pad = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
++                view.setPadding(pad.left, pad.top, pad.right, pad.bottom)
++                WindowInsets.CONSUMED
++            }
++        }
++
++        dialog.setContentView(root)
++        dialog.setOnKeyListener { _, keyCode, event ->
++            if (keyCode == KeyEvent.KEYCODE_BACK) {
++                if (event.action == KeyEvent.ACTION_UP) close()
++                true
++            } else false
++        }
++        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
++        dialog.show()
++        dialog.window?.setLayout(MATCH_PARENT, MATCH_PARENT)
++    }
++}
