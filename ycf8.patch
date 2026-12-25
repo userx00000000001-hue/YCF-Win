@@ -100253,17 +100253,25 @@ index 1f1524f..3226daa 100644
 diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
 --- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
-@@ -422,6 +422,15 @@
+@@ -422,6 +422,23 @@
                  leadingIcon = { Icon(Icons.Outlined.Check, null) },
                  onClick = { menuExpanded = false; onToggleSelect() }
              )
 +            val editorContext = LocalContext.current
 +            val editorFile = File(entry.path)
++            val editorColors = TextFileEditor.Colors(
++                background = MaterialTheme.colorScheme.background,
++                surface = MaterialTheme.colorScheme.surface,
++                accent = MaterialTheme.colorScheme.primary,
++                text = MaterialTheme.colorScheme.onSurface,
++                hint = MaterialTheme.colorScheme.onSurfaceVariant,
++                outline = MaterialTheme.colorScheme.outline
++            )
 +            if (!entry.isDirectory && TextFileEditor.isEditable(editorFile)) {
 +                DropdownMenuItem(
 +                    text = { Text(if (editorContext.resources.configuration.locales[0].language == "ar") "تعديل" else "Edit") },
 +                    leadingIcon = { Text("✎") },
-+                    onClick = { menuExpanded = false; TextFileEditor.open(editorContext, editorFile) }
++                    onClick = { menuExpanded = false; TextFileEditor.open(editorContext, editorFile, editorColors) }
 +                )
 +            }
              if (entry.isExecutable) {
@@ -100273,14 +100281,17 @@ diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/TextFileEditor.k
 new file mode 100644
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/TextFileEditor.kt
-@@ -0,0 +1,289 @@
+@@ -0,0 +1,356 @@
 +package com.winlator.cmod.ui.filemanager
 +
-+import android.app.AlertDialog
 +import android.app.Dialog
 +import android.content.Context
 +import android.graphics.Color
 +import android.graphics.Typeface
++import android.graphics.drawable.ColorDrawable
++import android.graphics.drawable.GradientDrawable
++import android.graphics.drawable.RippleDrawable
++import android.content.res.ColorStateList
 +import android.os.Build
 +import android.text.Editable
 +import android.text.InputType
@@ -100295,11 +100306,12 @@ new file mode 100644
 +import android.view.WindowInsets
 +import android.view.WindowManager
 +import android.view.inputmethod.EditorInfo
-+import android.widget.Button
 +import android.widget.EditText
 +import android.widget.LinearLayout
 +import android.widget.TextView
 +import android.widget.Toast
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.graphics.Color as ComposeColor
 +import java.io.File
 +import java.nio.ByteBuffer
 +import java.nio.charset.Charset
@@ -100311,6 +100323,16 @@ new file mode 100644
 +    private val EXTENSIONS = setOf(
 +        "ini", "xml", "cfg", "conf", "config", "txt", "json", "reg", "bat", "cmd", "inf", "log",
 +        "properties", "prop", "yaml", "yml", "toml", "lua", "csv", "md", "sh", "settings", "opt"
++    )
++
++    /** Taken from the app theme, so the editor follows the selected palette. */
++    class Colors(
++        val background: ComposeColor,
++        val surface: ComposeColor,
++        val accent: ComposeColor,
++        val text: ComposeColor,
++        val hint: ComposeColor,
++        val outline: ComposeColor
 +    )
 +
 +    fun isEditable(file: File): Boolean = file.extension.lowercase() in EXTENSIONS
@@ -100360,7 +100382,7 @@ new file mode 100644
 +        }
 +    }
 +
-+    fun open(context: Context, file: File) {
++    fun open(context: Context, file: File, colors: Colors) {
 +        val arabic = context.resources.configuration.locales[0].language == "ar"
 +        fun tr(en: String, ar: String) = if (arabic) ar else en
 +        fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -100381,18 +100403,44 @@ new file mode 100644
 +        val dialog = Dialog(context, android.R.style.Theme_DeviceDefault_NoActionBar)
 +        var savedText = loaded.text
 +
++        val backgroundColor = colors.background.toArgb()
++        val surface = colors.surface.toArgb()
++        val accent = colors.accent.toArgb()
++        val textColor = colors.text.toArgb()
++        val hintColor = colors.hint.toArgb()
++        val outline = colors.outline.toArgb()
++        fun faded(color: Int, alpha: Int) = (color and 0x00FFFFFF) or (alpha shl 24)
++        fun shape(fill: Int, radius: Int, stroke: Int = Color.TRANSPARENT) = GradientDrawable().apply {
++            setColor(fill)
++            cornerRadius = dp(radius).toFloat()
++            setStroke(dp(1), stroke)
++        }
++
 +        fun row() = LinearLayout(context).apply {
 +            orientation = LinearLayout.HORIZONTAL
 +            gravity = Gravity.CENTER_VERTICAL
 +            layoutDirection = View.LAYOUT_DIRECTION_LTR
 +        }
-+        fun button(label: String, action: () -> Unit) = Button(context).apply {
++        fun button(label: String, action: () -> Unit) = TextView(context).apply {
 +            text = label
-+            isAllCaps = false
-+            minWidth = dp(48)
-+            minimumWidth = dp(48)
++            textSize = 14f
++            setTextColor(accent)
++            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
++            gravity = Gravity.CENTER
++            minWidth = dp(40)
++            minHeight = dp(40)
++            setPadding(dp(14), 0, dp(14), 0)
++            background = RippleDrawable(
++                ColorStateList.valueOf(faded(accent, 0x44)),
++                shape(Color.TRANSPARENT, 20, outline),
++                shape(Color.WHITE, 20)
++            )
++            isClickable = true
++            isFocusable = true
 +            setOnClickListener { action() }
 +        }
++        fun spaced(width: Int = WRAP_CONTENT, weight: Float = 0f) =
++            LinearLayout.LayoutParams(width, WRAP_CONTENT, weight).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
 +
 +        val editor = EditText(context).apply {
 +            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
@@ -100404,9 +100452,13 @@ new file mode 100644
 +            textDirection = View.TEXT_DIRECTION_LTR
 +            typeface = Typeface.MONOSPACE
 +            textSize = 13f
-+            setTextColor(Color.WHITE)
-+            setBackgroundColor(Color.rgb(18, 18, 18))
-+            setPadding(dp(10), dp(8), dp(10), dp(8))
++            setTextColor(textColor)
++            highlightColor = faded(accent, 0x55)
++            if (Build.VERSION.SDK_INT >= 29) {
++                textCursorDrawable = GradientDrawable().apply { setColor(accent); setSize(dp(2), 0) }
++            }
++            background = shape(surface, 18, outline)
++            setPadding(dp(14), dp(12), dp(14), dp(12))
 +            setText(loaded.text)
 +        }
 +
@@ -100414,12 +100466,18 @@ new file mode 100644
 +            hint = tr("Search, or :line number", "ابحث، أو اكتب :رقم السطر")
 +            setSingleLine(true)
 +            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-+            setTextColor(Color.WHITE)
-+            setHintTextColor(Color.GRAY)
++            textSize = 14f
++            setTextColor(textColor)
++            setHintTextColor(hintColor)
++            highlightColor = faded(accent, 0x55)
++            background = shape(surface, 20, outline)
++            minHeight = dp(40)
++            setPadding(dp(16), dp(6), dp(16), dp(6))
 +        }
 +        val status = TextView(context).apply {
-+            setTextColor(Color.LTGRAY)
-+            setPadding(dp(12), 0, dp(12), dp(2))
++            textSize = 12f
++            setTextColor(hintColor)
++            setPadding(dp(12), 0, dp(12), 0)
 +        }
 +        var highlight: BackgroundColorSpan? = null
 +        var matchStart = -1
@@ -100430,7 +100488,7 @@ new file mode 100644
 +        }
 +        fun show(start: Int, end: Int) {
 +            clearHighlight()
-+            val span = BackgroundColorSpan(Color.rgb(170, 100, 0))
++            val span = BackgroundColorSpan(faded(accent, 0x88))
 +            editor.text.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 +            highlight = span
 +            editor.setSelection(start)
@@ -100510,38 +100568,55 @@ new file mode 100644
 +                dialog.dismiss()
 +                return
 +            }
-+            AlertDialog.Builder(context)
-+                .setMessage(tr("Discard unsaved changes?", "تجاهل التغييرات غير المحفوظة؟"))
-+                .setPositiveButton(tr("Discard", "تجاهل")) { _, _ -> dialog.dismiss() }
-+                .setNegativeButton(tr("Keep editing", "متابعة التعديل"), null)
-+                .show()
++            val confirm = Dialog(context)
++            val card = LinearLayout(context).apply {
++                orientation = LinearLayout.VERTICAL
++                background = shape(surface, 24, outline)
++                setPadding(dp(20), dp(18), dp(20), dp(14))
++                addView(TextView(context).apply {
++                    text = tr("Discard unsaved changes?", "تجاهل التغييرات غير المحفوظة؟")
++                    textSize = 16f
++                    setTextColor(textColor)
++                    setPadding(0, 0, 0, dp(12))
++                })
++                addView(LinearLayout(context).apply {
++                    gravity = Gravity.END
++                    addView(button(tr("Keep editing", "متابعة التعديل")) { confirm.dismiss() }, spaced())
++                    addView(button(tr("Discard", "تجاهل")) { confirm.dismiss(); dialog.dismiss() }, spaced())
++                })
++            }
++            confirm.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
++            confirm.setContentView(card)
++            confirm.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
++            confirm.show()
 +        }
 +
 +        val toolbar = row().apply {
-+            addView(button("✕") { close() })
++            addView(button("✕") { close() }, spaced())
 +            addView(TextView(context).apply {
 +                text = file.name
-+                setTextColor(Color.WHITE)
-+                textSize = 15f
++                setTextColor(textColor)
++                textSize = 16f
++                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 +                maxLines = 1
 +                setPadding(dp(8), 0, dp(8), 0)
 +            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-+            addView(button(tr("Save", "حفظ")) { saveNow() })
++            addView(button(tr("Save", "حفظ")) { saveNow() }, spaced())
 +        }
 +        val searchRow = row().apply {
-+            addView(search, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-+            addView(button("🔍") { find(true) })
-+            addView(button("▲") { find(false) })
-+            addView(button("▼") { find(true) })
++            addView(search, spaced(0, 1f))
++            addView(button("▲") { find(false) }, spaced())
++            addView(button("▼") { find(true) }, spaced())
 +        }
 +        val root = LinearLayout(context).apply {
 +            orientation = LinearLayout.VERTICAL
-+            setBackgroundColor(Color.rgb(28, 28, 28))
++            setBackgroundColor(backgroundColor)
 +            fitsSystemWindows = true
++            clipToPadding = false
 +            addView(toolbar)
 +            addView(searchRow)
 +            addView(status)
-+            addView(editor, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
++            addView(editor, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(dp(8), dp(2), dp(8), dp(8)) })
 +        }
 +        if (Build.VERSION.SDK_INT >= 30) {
 +            root.setOnApplyWindowInsetsListener { view, insets ->
