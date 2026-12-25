@@ -91332,7 +91332,7 @@ index 8c4bf7a..ff49b5e 100644
  internal fun CpuSelectorRow(
      title: String,
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
-index 96d3f24..8602f7a 100644
+index 96d3f24..91cd827 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 @@ -3,6 +3,11 @@ package com.winlator.cmod.ui.settings
@@ -91357,7 +91357,15 @@ index 96d3f24..8602f7a 100644
  import androidx.compose.foundation.clickable
  import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Box
-@@ -170,96 +178,48 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -20,6 +28,7 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+@@ -170,96 +179,48 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
      val configuration = LocalConfiguration.current
      val landscape = configuration.screenWidthDp > configuration.screenHeightDp
      val activity = context as? MainActivity
@@ -91472,7 +91480,7 @@ index 96d3f24..8602f7a 100644
                  GroupCard {
                      PresetChoiceRow(
                          icon = Icons.Outlined.Speed,
-@@ -274,38 +234,14 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -274,38 +235,14 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
              }
  
              if (showHidden) {
@@ -91514,7 +91522,7 @@ index 96d3f24..8602f7a 100644
                      ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
                      if (model.xrSupported) {
                          GroupDivider()
-@@ -320,8 +256,7 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -320,8 +257,7 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
              }
  
              if (showHidden) {
@@ -91524,7 +91532,7 @@ index 96d3f24..8602f7a 100644
                  GroupCard {
                      ToggleRow(stringResource(R.string.enable_file_provider), model.fileProvider) { callbacks.onBooleanChanged("enable_file_provider", it) }
                      GroupDivider()
-@@ -336,40 +271,28 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -336,40 +272,28 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
                      ToggleRow(stringResource(R.string.remove_loading_bar_when_booting_games), model.removeLoadingBar) { callbacks.onBooleanChanged("remove_loading_bar_when_booting_games", it) }
                  }
              }
@@ -91576,7 +91584,7 @@ index 96d3f24..8602f7a 100644
                  GroupCard {
                      ToggleRow("Show hidden settings", showHidden, null) {
                          showHidden = it
-@@ -377,6 +300,11 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -377,6 +301,11 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
                      }
                  }
              }
@@ -91588,7 +91596,7 @@ index 96d3f24..8602f7a 100644
          }
      }
  }
-@@ -394,6 +322,10 @@ private fun SectionTitle(text: String) {
+@@ -394,6 +323,10 @@ private fun SectionTitle(text: String) {
  
  @Composable
  private fun GroupCard(content: @Composable () -> Unit) {
@@ -91599,7 +91607,7 @@ index 96d3f24..8602f7a 100644
      Surface(
          modifier = Modifier.fillMaxWidth(),
          shape = RoundedCornerShape(12.dp),
-@@ -409,12 +341,14 @@ private fun GroupDivider() {
+@@ -409,12 +342,14 @@ private fun GroupDivider() {
  
  @Composable
  private fun NavigationRow(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
@@ -91617,7 +91625,7 @@ index 96d3f24..8602f7a 100644
      ) {
          Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
              SmallIcon(icon)
-@@ -504,25 +438,26 @@ private fun PresetChoiceRow(
+@@ -504,25 +439,26 @@ private fun PresetChoiceRow(
              android.widget.Toast.makeText(ctx, if (ok) "Preset exported" else "Export failed", android.widget.Toast.LENGTH_SHORT).show()
          }
      }
@@ -91662,7 +91670,7 @@ index 96d3f24..8602f7a 100644
          }
      }
  
-@@ -564,10 +499,7 @@ private fun PresetChoiceRow(
+@@ -564,10 +500,7 @@ private fun PresetChoiceRow(
                              text = { Text("Import") },
                              onClick = {
                                  actionsOpen = false
@@ -91674,7 +91682,7 @@ index 96d3f24..8602f7a 100644
                              }
                          )
                          if (selectedId.isNotBlank()) DropdownMenuItem(
-@@ -795,43 +727,133 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
+@@ -795,43 +728,133 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
  
  @Composable
  private fun CrashLogDialog(context: Context, onDismiss: () -> Unit) {
