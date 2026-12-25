@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5bcce63b44461311cc7e5fbb7c9622974b24359b..556172adfd87966d983a64ef2ce4bcf3426dd51b 100644
+index 5bcce63..556172a 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -258,8 +258,8 @@ android {
@@ -37770,7 +37770,7 @@ HcmV?d00001
 
 diff --git a/app/src/main/assets/inputcontrols/profiles/controls-4.icp b/app/src/main/assets/inputcontrols/profiles/controls-4.icp
 deleted file mode 100644
-index 428d8b28ffad9d7f73d20a46e7b085773bf2a70f..0000000000000000000000000000000000000000
+index 428d8b2..0000000
 --- a/app/src/main/assets/inputcontrols/profiles/controls-4.icp
 +++ /dev/null
 @@ -1 +0,0 @@
@@ -87522,7 +87522,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/app/src/main/java/com/winlator/cmod/AdrenotoolsFragment.java b/app/src/main/java/com/winlator/cmod/AdrenotoolsFragment.java
-index e2505dda758e8885a75f24eee96bdf9bf6aba409..9da8802e91074e3c8a4de4f953395be139eb6727 100644
+index e2505dd..9da8802 100644
 --- a/app/src/main/java/com/winlator/cmod/AdrenotoolsFragment.java
 +++ b/app/src/main/java/com/winlator/cmod/AdrenotoolsFragment.java
 @@ -142,11 +142,18 @@ public class AdrenotoolsFragment extends Fragment {
@@ -87546,7 +87546,7 @@ index e2505dda758e8885a75f24eee96bdf9bf6aba409..9da8802e91074e3c8a4de4f953395be1
                  if (!success) {
                      Toast.makeText(getContext(), "Download failed!", Toast.LENGTH_SHORT).show();
 diff --git a/app/src/main/java/com/winlator/cmod/ContainersFragment.java b/app/src/main/java/com/winlator/cmod/ContainersFragment.java
-index 58a04764d0609dac8db1c0eca6fa454f0a6f57e1..1645c6523d65414243912644d44cf62e8bdcb4c8 100644
+index 58a0476..1645c65 100644
 --- a/app/src/main/java/com/winlator/cmod/ContainersFragment.java
 +++ b/app/src/main/java/com/winlator/cmod/ContainersFragment.java
 @@ -135,6 +135,27 @@ public class ContainersFragment extends Fragment {
@@ -87578,7 +87578,7 @@ index 58a04764d0609dac8db1c0eca6fa454f0a6f57e1..1645c6523d65414243912644d44cf62e
              public void onStorage(int containerId) {
                  Container container = new ContainerManager(requireContext()).getContainerById(containerId);
 diff --git a/app/src/main/java/com/winlator/cmod/ControlsEditorActivity.java b/app/src/main/java/com/winlator/cmod/ControlsEditorActivity.java
-index 5e5efde4e8ee2a81e90b83708a029d495b7c0c2f..65434cde65d359a18d4d80ed546c2dd8849ee3f4 100644
+index 5e5efde..65434cd 100644
 --- a/app/src/main/java/com/winlator/cmod/ControlsEditorActivity.java
 +++ b/app/src/main/java/com/winlator/cmod/ControlsEditorActivity.java
 @@ -81,8 +81,7 @@ public class ControlsEditorActivity extends AppCompatActivity {
@@ -87618,7 +87618,7 @@ index 5e5efde4e8ee2a81e90b83708a029d495b7c0c2f..65434cde65d359a18d4d80ed546c2dd8
                      dest.delete();
                      Log.w("Icons", "Picked file is not a valid image or could not be decoded: " + uri);
 diff --git a/app/src/main/java/com/winlator/cmod/InputControlsFragment.java b/app/src/main/java/com/winlator/cmod/InputControlsFragment.java
-index 54b84b2476525bc6cdcdffa9adba55db75ee9a10..0b22b9d19c64bf71236f6eae3f1e59fcb649e4be 100644
+index 54b84b2..0b22b9d 100644
 --- a/app/src/main/java/com/winlator/cmod/InputControlsFragment.java
 +++ b/app/src/main/java/com/winlator/cmod/InputControlsFragment.java
 @@ -289,7 +289,14 @@ public class InputControlsFragment extends Fragment {
@@ -87638,7 +87638,7 @@ index 54b84b2476525bc6cdcdffa9adba55db75ee9a10..0b22b9d19c64bf71236f6eae3f1e59fc
          return controllers;
      }
 diff --git a/app/src/main/java/com/winlator/cmod/MainActivity.java b/app/src/main/java/com/winlator/cmod/MainActivity.java
-index d88b37bc3c4acb6603dbe33ed45bdd502c66bdb4..795aa49e054f749f336261ea87de1754e460fc7b 100644
+index d88b37b..795aa49 100644
 --- a/app/src/main/java/com/winlator/cmod/MainActivity.java
 +++ b/app/src/main/java/com/winlator/cmod/MainActivity.java
 @@ -180,11 +180,14 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
@@ -87659,7 +87659,7 @@ index d88b37bc3c4acb6603dbe33ed45bdd502c66bdb4..795aa49e054f749f336261ea87de1754
  
          setNavigationViewItemTextColor(navigationView, Color.WHITE);
 diff --git a/app/src/main/java/com/winlator/cmod/OnboardingActivity.java b/app/src/main/java/com/winlator/cmod/OnboardingActivity.java
-index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80ae6c96b38 100644
+index a060928..c548957 100644
 --- a/app/src/main/java/com/winlator/cmod/OnboardingActivity.java
 +++ b/app/src/main/java/com/winlator/cmod/OnboardingActivity.java
 @@ -135,6 +135,12 @@ public class OnboardingActivity extends AppCompatActivity {
@@ -87721,7 +87721,32 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
              });
          });
      }
-@@ -512,11 +524,13 @@ public class OnboardingActivity extends AppCompatActivity {
+@@ -459,11 +471,14 @@ public class OnboardingActivity extends AppCompatActivity {
+                 String runtime = (item.type.equals("Wine") || item.type.equals("Proton")) && item.installed
+                         ? item.entryName : null;
+                 boolean inUse = runtime != null && !runtime.isEmpty() && WineRuntimeGuard.isInUse(this, runtime);
++                // YCF: the FEXCore shipped inside the app is shown as built in, not as a download.
++                boolean builtIn = !item.installed && item.type.equals("FEXCore")
++                        && com.winlator.cmod.core.DefaultVersion.FEXCORE.equals(item.name);
+                 ui.add(new OnboardingComponent(
+                         componentId(item),
+                         item.type,
+                         componentDisplayName(item),
+-                        item.installed,
++                        item.installed || builtIn,
+                         item.recommended,
+                         item.installed,
+                         runtime,
+@@ -476,6 +491,8 @@ public class OnboardingActivity extends AppCompatActivity {
+ 
+         Set<String> existingDrivers = new HashSet<>();
+         for (String id : adrenotoolsManager.enumarateInstalledDrivers()) {
++            // YCF: "ycf turnip" is part of the app, so it is not listed as a component.
++            if (id.equalsIgnoreCase("ycf turnip")) continue;
+             String label = adrenotoolsManager.getDriverName(id) + " " + adrenotoolsManager.getDriverVersion(id);
+             ui.add(new OnboardingComponent(
+                     "adrenotools:" + id, "AdrenoTools", label.trim(), true, false, true,
+@@ -512,11 +529,13 @@ public class OnboardingActivity extends AppCompatActivity {
          String id = componentId(item);
          composeController.setInstallBusy(id, true);
          composeController.updateInstallProgress("Preparing " + item.name, 0);
@@ -87736,7 +87761,7 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
                  if (item.profile != null && item.profile.type == ContentProfile.ContentType.CONTENT_TYPE_FREEDRENO) {
                      postInstallProgress("Installing " + displayName, 72);
                      new com.winlator.cmod.contents.OpenGLDriverManager(this).install(Uri.fromFile(archive));
-@@ -531,7 +545,8 @@ public class OnboardingActivity extends AppCompatActivity {
+@@ -531,7 +550,8 @@ public class OnboardingActivity extends AppCompatActivity {
                      runOnUiThread(() -> finishInstall(id, null));
                  }, error -> runOnUiThread(() -> finishInstall(id, error)));
              } catch (Exception error) {
@@ -87746,7 +87771,7 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
              } finally {
                  archive.delete();
              }
-@@ -544,7 +559,9 @@ public class OnboardingActivity extends AppCompatActivity {
+@@ -544,7 +564,9 @@ public class OnboardingActivity extends AppCompatActivity {
          String id = componentId(item);
          ProtonPackageManager.PackageInfo packageInfo = item.packageInfo;
          composeController.setInstallBusy(id, true);
@@ -87757,7 +87782,7 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
          io.execute(() -> {
              File archive = new File(getCacheDir(), packageInfo.identifier + "-" + System.nanoTime());
              boolean installed = false;
-@@ -555,9 +572,10 @@ public class OnboardingActivity extends AppCompatActivity {
+@@ -555,9 +577,10 @@ public class OnboardingActivity extends AppCompatActivity {
                          progress -> postInstallProgress(
                                  "Downloading " + item.name,
                                  Math.min(70, progress * 70 / 100)
@@ -87770,7 +87795,7 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
                      postInstallProgress("Installing " + item.name, 72);
                      installed = ProtonPackageManager.installPackage(this, packageInfo.identifier, archive);
                  }
-@@ -568,7 +586,7 @@ public class OnboardingActivity extends AppCompatActivity {
+@@ -568,7 +591,7 @@ public class OnboardingActivity extends AppCompatActivity {
              final boolean success = installed;
              runOnUiThread(() -> finishInstall(
                      id,
@@ -87779,7 +87804,7 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
              ));
          });
      }
-@@ -614,8 +632,12 @@ public class OnboardingActivity extends AppCompatActivity {
+@@ -614,8 +637,12 @@ public class OnboardingActivity extends AppCompatActivity {
          });
      }
  
@@ -87794,7 +87819,7 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
              if (!response.isSuccessful() || response.body() == null) return false;
              long total = response.body().contentLength();
              long copied = 0;
-@@ -778,15 +800,21 @@ public class OnboardingActivity extends AppCompatActivity {
+@@ -778,15 +805,21 @@ public class OnboardingActivity extends AppCompatActivity {
          final RemoteDriverCatalog.Entry driver = found;
          installBusy = true;
          composeController.setInstallBusy(componentId, true);
@@ -87820,7 +87845,7 @@ index a0609280a786d5ef692fdee0413a0a8d5635be2b..8d97576524856bcb301ef0581a45f80a
              });
          });
 diff --git a/app/src/main/java/com/winlator/cmod/SettingsFragment.java b/app/src/main/java/com/winlator/cmod/SettingsFragment.java
-index 0e4aef6efdb6ac6b26c1cde7a8b1e29d84e13de2..06f83dabc07c83efb9396fadd79a87b5773a88bf 100644
+index 0e4aef6..06f83da 100644
 --- a/app/src/main/java/com/winlator/cmod/SettingsFragment.java
 +++ b/app/src/main/java/com/winlator/cmod/SettingsFragment.java
 @@ -450,7 +450,7 @@ public class SettingsFragment extends Fragment {
@@ -87833,7 +87858,7 @@ index 0e4aef6efdb6ac6b26c1cde7a8b1e29d84e13de2..06f83dabc07c83efb9396fadd79a87b5
                  preferences.getString("wine_debug_channels", DEFAULT_WINE_DEBUG_CHANNELS),
                  preferences.getBoolean("enable_winlator_logs", false),
 diff --git a/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java b/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java
-index f604e93947c44f431416dd28503eafdab086d52e..f3b2f3552f4f30379f500263109f9364f9b76eb0 100644
+index f604e93..f3b2f35 100644
 --- a/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java
 +++ b/app/src/main/java/com/winlator/cmod/ShortcutsFragment.java
 @@ -236,6 +236,8 @@ public class ShortcutsFragment extends Fragment {
@@ -87855,7 +87880,7 @@ index f604e93947c44f431416dd28503eafdab086d52e..f3b2f3552f4f30379f500263109f9364
              return;
          }
 diff --git a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
-index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79b1288c43 100644
+index aec96d0..af5ee2b 100644
 --- a/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java
 @@ -625,6 +625,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
@@ -87905,7 +87930,30 @@ index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79
      }
  
      private ActivityResultLauncher<Intent> controlsEditorActivityResultLauncher = registerForActivityResult(
-@@ -2038,6 +2054,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
+@@ -1731,6 +1747,22 @@ public class XServerDisplayActivity extends AppCompatActivity {
+             });
+         }
+ 
++        Switch swScreenTouch = findViewById(R.id.SWScreenTouch);
++        if (swScreenTouch != null) {
++            swScreenTouch.setChecked(simulateTouchScreen);
++            swScreenTouch.setOnCheckedChangeListener((btn, checked) -> {
++                simulateTouchScreen = checked;
++                if (checked && swRelativeMouse != null) swRelativeMouse.setChecked(false);
++                if (touchpadView != null)
++                    touchpadView.setSimTouchScreen(checked);
++                applyCursorVisibility();
++                if (shortcut != null) {
++                    shortcut.putExtra("simTouchScreen", checked ? "1" : "0");
++                    shortcut.saveData();
++                }
++            });
++        }
++
+         Switch swDisableMouse = findViewById(R.id.SWDisableMouse);
+         if (swDisableMouse != null) {
+             swDisableMouse.setChecked(isMouseDisabled);
+@@ -2038,6 +2070,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
              touchpadView.toggleFullscreen();
          View softButton = findViewById(R.id.BTItemSoftStretch);
          if (softButton != null) softButton.setSelected(newSoft);
@@ -87913,7 +87961,7 @@ index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79
      }
  
      private int activeSidebarItemId = R.id.BTItemFPS;
-@@ -2340,6 +2357,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
+@@ -2340,6 +2373,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
          }
      }
  
@@ -87931,7 +87979,7 @@ index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79
      private String getGraphicsPreference(String key) {
          String fallback = container != null ? container.getExtra(key) : "";
          return shortcut != null ? shortcut.getExtra(key, fallback) : fallback;
-@@ -2957,6 +2985,13 @@ public class XServerDisplayActivity extends AppCompatActivity {
+@@ -2957,6 +3001,13 @@ public class XServerDisplayActivity extends AppCompatActivity {
          if (sbSharpness        != null) sbSharpness.setVisibility(sharpVis);
          graphicsControlsReady = true;
  
@@ -87945,7 +87993,7 @@ index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79
      }
  
          private void setupSidebarInputControls() {
-@@ -3010,6 +3045,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
+@@ -3010,6 +3061,17 @@ public class XServerDisplayActivity extends AppCompatActivity {
              });
          }
  
@@ -87963,7 +88011,7 @@ index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79
          Runnable applySidebarInputControls = () -> {
              if (swShowTouchscreenControls != null) {
                  boolean showControls = swShowTouchscreenControls.isChecked();
-@@ -3933,10 +3979,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
+@@ -3933,10 +3995,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
          if (container == null) return 0;
          String base = container.getExtra("hudMode");
          String mode = shortcut != null ? shortcut.getExtra("hudMode", base) : base;
@@ -87976,7 +88024,7 @@ index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79
      }
  
      public boolean isShowFPS() {
-@@ -3953,6 +3997,34 @@ public class XServerDisplayActivity extends AppCompatActivity {
+@@ -3953,6 +4013,34 @@ public class XServerDisplayActivity extends AppCompatActivity {
          if (xServerView != null) xServerView.setCursorVisible(!isCursorHidden && !simulateTouchScreen);
      }
  
@@ -88013,7 +88061,7 @@ index aec96d046207bd4aae1aea6b54b54aac60345281..74f7b16bc9c2a283ff2b6ba3b88a6e79
      }
 diff --git a/app/src/main/java/com/winlator/cmod/components/YcfCancelToken.java b/app/src/main/java/com/winlator/cmod/components/YcfCancelToken.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..dce579b03cc395bfdc491c5bc192ea24c81cc9e3
+index 0000000..dce579b
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/components/YcfCancelToken.java
 @@ -0,0 +1,23 @@
@@ -88041,7 +88089,7 @@ index 0000000000000000000000000000000000000000..dce579b03cc395bfdc491c5bc192ea24
 +    }
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/container/Container.java b/app/src/main/java/com/winlator/cmod/container/Container.java
-index f36a234bc4b229241bcf985c78d54573275b361f..7413c8d7fa90048011b6b04be2a89a6b13b9f21f 100644
+index f36a234..7413c8d 100644
 --- a/app/src/main/java/com/winlator/cmod/container/Container.java
 +++ b/app/src/main/java/com/winlator/cmod/container/Container.java
 @@ -33,7 +33,7 @@ public class Container {
@@ -88054,7 +88102,7 @@ index f36a234bc4b229241bcf985c78d54573275b361f..7413c8d7fa90048011b6b04be2a89a6b
              "vulkanVersion=1.3" + ";version=" + ";blacklistedExtensions=" + ";maxDeviceMemory=0" + ";presentMode=mailbox" + ";syncFrame=0" + ";disablePresentWait=1" + ";resourceType=auto" + ";bcnEmulation=none" + ";bcnEmulationType=compute" + ";bcnEmulationCache=0" + ";gpuName=Device";
      public static final String DEFAULT_DDRAWRAPPER = "none";
 diff --git a/app/src/main/java/com/winlator/cmod/contents/BundledContents.java b/app/src/main/java/com/winlator/cmod/contents/BundledContents.java
-index a85a6f459ae8a2e91240a173df1b36e249ce20a9..8f87e300ffc1bc0d8a1c59ff91d97fd123484abb 100644
+index a85a6f4..8f87e30 100644
 --- a/app/src/main/java/com/winlator/cmod/contents/BundledContents.java
 +++ b/app/src/main/java/com/winlator/cmod/contents/BundledContents.java
 @@ -64,7 +64,38 @@ public final class BundledContents {
@@ -88097,7 +88145,7 @@ index a85a6f459ae8a2e91240a173df1b36e249ce20a9..8f87e300ffc1bc0d8a1c59ff91d97fd1
              String[] names = context.getAssets().list("contents");
              if (names == null) return;
 diff --git a/app/src/main/java/com/winlator/cmod/contents/RemoteDriverCatalog.java b/app/src/main/java/com/winlator/cmod/contents/RemoteDriverCatalog.java
-index 395aacaeb9a85d82a047aac7fd8448324e20e8f7..806d6275ce27afc5bd62b04391a9b52c0a270def 100644
+index 395aaca..806d627 100644
 --- a/app/src/main/java/com/winlator/cmod/contents/RemoteDriverCatalog.java
 +++ b/app/src/main/java/com/winlator/cmod/contents/RemoteDriverCatalog.java
 @@ -87,14 +87,34 @@ public final class RemoteDriverCatalog {
@@ -88138,7 +88186,7 @@ index 395aacaeb9a85d82a047aac7fd8448324e20e8f7..806d6275ce27afc5bd62b04391a9b52c
          } catch (Exception ignored) {
              return "";
 diff --git a/app/src/main/java/com/winlator/cmod/core/CrashLogger.java b/app/src/main/java/com/winlator/cmod/core/CrashLogger.java
-index 3a2c445f53ea04c68705fcc445739ec01e661647..2c804c9ddac04ffa564de221de12c6836da64e6a 100644
+index 3a2c445..2c804c9 100644
 --- a/app/src/main/java/com/winlator/cmod/core/CrashLogger.java
 +++ b/app/src/main/java/com/winlator/cmod/core/CrashLogger.java
 @@ -1,7 +1,5 @@
@@ -88624,7 +88672,7 @@ index 3a2c445f53ea04c68705fcc445739ec01e661647..2c804c9ddac04ffa564de221de12c683
  
      private static String describeSignal(int code) {
 diff --git a/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java b/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
-index 415e32e3e96a777a8b794a9ecabc9d7c1527d1f7..af03669beb4f46314eae4f57942b6a29241badb5 100644
+index 415e32e..af03669 100644
 --- a/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
 +++ b/app/src/main/java/com/winlator/cmod/core/DefaultVersion.java
 @@ -5,7 +5,8 @@ public abstract class DefaultVersion {
@@ -88638,7 +88686,7 @@ index 415e32e3e96a777a8b794a9ecabc9d7c1527d1f7..af03669beb4f46314eae4f57942b6a29
      public static final String D8VK = "1.0";
      public static final String VKD3D = "None";
 diff --git a/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java b/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java
-index 2b0c26b91d9c110f2eeadcdb6c3ffc4658f03f97..d5a061f5f3ac10444271fecc11aee2b89dee1e65 100644
+index 2b0c26b..d5a061f 100644
 --- a/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java
 +++ b/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java
 @@ -108,6 +108,11 @@ public abstract class ProtonPackageManager {
@@ -88665,7 +88713,7 @@ index 2b0c26b91d9c110f2eeadcdb6c3ffc4658f03f97..d5a061f5f3ac10444271fecc11aee2b8
                      if (!response.isSuccessful() || body == null) {
                          throw new IllegalStateException("HTTP " + response.code() + " while downloading " + packageInfo.fileName);
 diff --git a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
-index 189d7d510d59c6b817eab6fe80c49974f6621c0d..5a2f04e0ad5f65e1e1e042e3989e9b4c61a788ba 100644
+index 189d7d5..5a2f04e 100644
 --- a/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
 +++ b/app/src/main/java/com/winlator/cmod/fexcore/FEXCorePresetManager.java
 @@ -107,7 +107,7 @@ public class FEXCorePresetManager {
@@ -88678,7 +88726,7 @@ index 189d7d510d59c6b817eab6fe80c49974f6621c0d..5a2f04e0ad5f65e1e1e042e3989e9b4c
          return presets;
      }
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java b/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
-index dc17ab06ca0fe974a765f7c049611ef6515a5457..532810c4f81d5437082f8d37024f49903961ecbe 100644
+index dc17ab0..532810c 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/Binding.java
 @@ -85,7 +85,8 @@ public enum Binding {
@@ -88692,7 +88740,7 @@ index dc17ab06ca0fe974a765f7c049611ef6515a5457..532810c4f81d5437082f8d37024f4990
      }
  
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
-index d37ed20cf88972f59694a25b67859aa1b784ac36..38b672210ee96432315b2d50b2924acee7133793 100644
+index d37ed20..38b6722 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlElement.java
 @@ -123,7 +123,19 @@ public class ControlElement {
@@ -88859,7 +88907,7 @@ index d37ed20cf88972f59694a25b67859aa1b784ac36..38b672210ee96432315b2d50b2924ace
                              float lin = Math.min(1f, (magnitude - wheelDz) / (1f - wheelDz));
                              finalX = (deltaX / magnitude) * lin;
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
-index e88dded36b024e7dc1b240062c181f2093edb075..9b746ae8cf917d9bf5fa5721181e4a6ac5767bf4 100644
+index e88dded..9b746ae 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/ControlsProfile.java
 @@ -203,6 +203,56 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
@@ -88953,7 +89001,7 @@ index e88dded36b024e7dc1b240062c181f2093edb075..9b746ae8cf917d9bf5fa5721181e4a6a
              elementsLoaded = true;
          }
 diff --git a/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java b/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java
-index f56c39d68a63df11eddb9fac203af32af7c185e0..cb3dea574d991251a60fec4d866cd096157cf151 100644
+index f56c39d..cb3dea5 100644
 --- a/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java
 +++ b/app/src/main/java/com/winlator/cmod/inputcontrols/InputControlsManager.java
 @@ -102,16 +102,48 @@ public class InputControlsManager {
@@ -89035,7 +89083,7 @@ index f56c39d68a63df11eddb9fac203af32af7c185e0..cb3dea574d991251a60fec4d866cd096
      }
  }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/ReshadeSidebarPanelView.java b/app/src/main/java/com/winlator/cmod/ui/ReshadeSidebarPanelView.java
-index ad96744a56d268d620898d730c45fe6d19772f20..a420da87bf8bed5350fc111bf7443d3ad012d3f9 100644
+index ad96744..a420da8 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/ReshadeSidebarPanelView.java
 +++ b/app/src/main/java/com/winlator/cmod/ui/ReshadeSidebarPanelView.java
 @@ -58,6 +58,31 @@ public class ReshadeSidebarPanelView extends FrameLayout {
@@ -89110,7 +89158,7 @@ index ad96744a56d268d620898d730c45fe6d19772f20..a420da87bf8bed5350fc111bf7443d3a
          }
      }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/ThemedDownloadProgressHost.kt b/app/src/main/java/com/winlator/cmod/ui/ThemedDownloadProgressHost.kt
-index bd2ed13f58b045119ffdb39f4c73b3f6e9cc5add..87211cec787c568aa29743b902050a8a67f24b8d 100644
+index bd2ed13..87211ce 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/ThemedDownloadProgressHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/ThemedDownloadProgressHost.kt
 @@ -74,6 +74,20 @@ object ThemedDownloadProgressHost {
@@ -89161,7 +89209,7 @@ index bd2ed13f58b045119ffdb39f4c73b3f6e9cc5add..87211cec787c568aa29743b902050a8a
                                  Spacer(Modifier.height(16.dp))
 diff --git a/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java b/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..be7c48d67b4f24e0cdf83ef487c10133f1bd6994
+index 0000000..be7c48d
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/ui/YcfAvatarView.java
 @@ -0,0 +1,54 @@
@@ -89221,7 +89269,7 @@ index 0000000000000000000000000000000000000000..be7c48d67b4f24e0cdf83ef487c10133
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/YcfDownloadSpeed.kt b/app/src/main/java/com/winlator/cmod/ui/YcfDownloadSpeed.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..89ab3b714b22dca6bf8ee5eaaa9a1e7fd784135a
+index 0000000..89ab3b7
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/ui/YcfDownloadSpeed.kt
 @@ -0,0 +1,34 @@
@@ -89260,10 +89308,20 @@ index 0000000000000000000000000000000000000000..89ab3b714b22dca6bf8ee5eaaa9a1e7f
 +    return speed
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
-index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb668f8801 100644
+index 52e1f58..1c770e4 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
-@@ -159,7 +159,7 @@ private class ContainerEditorStateV2(
+@@ -2,6 +2,9 @@
+ 
+ package com.winlator.cmod.ui.container
+ 
++import androidx.compose.material.icons.outlined.Tune
++import androidx.compose.material.icons.outlined.Terminal
++import androidx.compose.material.icons.outlined.Settings
+ import com.winlator.cmod.ui.uiOptionLabel
+ import com.winlator.cmod.ui.uiStr
+ 
+@@ -159,7 +162,7 @@ private class ContainerEditorStateV2(
          }
      }
      var hudMode by mutableIntStateOf(
@@ -89272,7 +89330,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
      )
      var locale by mutableStateOf(
          editing?.getLC_ALL().orEmpty().ifBlank {
-@@ -251,7 +251,7 @@ private class ContainerEditorStateV2(
+@@ -251,7 +254,7 @@ private class ContainerEditorStateV2(
      var dxvkVersion by mutableStateOf(readConfig(wrapperConfig, "version", ',').ifBlank { DefaultVersion.DXVK })
      var vkd3dVersion by mutableStateOf(readConfig(wrapperConfig, "vkd3dVersion", ',').ifBlank { DefaultVersion.VKD3D })
      var vkd3dLevel by mutableStateOf(readConfig(wrapperConfig, "vkd3dLevel", ',').ifBlank { "12_1" })
@@ -89281,7 +89339,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
      var maxFrameLatency by mutableStateOf(readConfig(wrapperConfig, "maxFrameLatency", ',') == "1")
      var async by mutableStateOf(readConfig(wrapperConfig, "async", ',') == "1")
      var asyncCache by mutableStateOf(readConfig(wrapperConfig, "asyncCache", ',') == "1")
-@@ -358,9 +358,13 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
+@@ -358,9 +361,13 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
      val scope = rememberCoroutineScope()
  
      var category by remember { mutableStateOf("General") }
@@ -89298,7 +89356,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
      val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
      var revision by remember { mutableIntStateOf(0) }
      var installing by remember { mutableStateOf<Set<String>>(emptySet()) }
-@@ -640,8 +644,9 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
+@@ -640,8 +647,9 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
          containerColor = MaterialTheme.colorScheme.background,
          topBar = {
              TopAppBar(
@@ -89310,7 +89368,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
              )
          },
          bottomBar = {
-@@ -667,7 +672,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
+@@ -667,7 +675,7 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                  Modifier.fillMaxSize().padding(padding).padding(horizontal = 18.dp, vertical = 10.dp),
                  horizontalArrangement = Arrangement.spacedBy(14.dp)
              ) {
@@ -89319,7 +89377,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                      Modifier.width(220.dp).fillMaxHeight(),
                      shape = RoundedCornerShape(15.dp),
                      color = MaterialTheme.colorScheme.surface,
-@@ -698,14 +703,15 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
+@@ -698,20 +706,23 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                          ContainerCategoryV2(
                              category, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
                              wrapperEntries, audioEntries, localeEntries, soundFonts, gpuNames, fexPresets,
@@ -89333,11 +89391,25 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
          } else {
              Column(Modifier.fillMaxSize().padding(padding)) {
 -                LazyRow(
-+                if (categories.size > 1) LazyRow(
-                     Modifier.fillMaxWidth(),
-                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                     horizontalArrangement = Arrangement.spacedBy(6.dp)
-@@ -721,7 +727,8 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
+-                    Modifier.fillMaxWidth(),
+-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+-                ) {
+-                    items(categories) { item -> ContainerNavItemV2(item, category == item) { category = item } }
+-                }
++                if (categories.size > 1) com.winlator.cmod.ui.settings.YcfTabBar(
++                    categories.map {
++                        it to when (it) {
++                            "General" -> Icons.Outlined.Settings
++                            "Environment" -> Icons.Outlined.Terminal
++                            else -> Icons.Outlined.Tune
++                        }
++                    }, category
++                ) { category = it }
+                 LazyColumn(
+                     Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                     contentPadding = PaddingValues(bottom = 14.dp),
+@@ -721,7 +732,8 @@ internal fun ContainerEditorV2(editId: Int?, onBack: () -> Unit, onCreated: () -
                          ContainerCategoryV2(
                              category, state, runtimeChoices, arm64, screenEntries, graphicsEntries,
                              wrapperEntries, audioEntries, localeEntries, soundFonts, gpuNames, fexPresets,
@@ -89347,7 +89419,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                          )
                      }
                  }
-@@ -767,7 +774,8 @@ private fun ContainerCategoryV2(
+@@ -767,7 +779,8 @@ private fun ContainerCategoryV2(
      installWine: (WineRuntimeOption) -> Unit,
      installDriver: (DriverOption) -> Unit,
      installRuntime: (String, String, (String) -> Unit) -> Unit,
@@ -89357,15 +89429,16 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
  ) {
      val context = LocalContext.current
      val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-@@ -786,14 +794,14 @@ private fun ContainerCategoryV2(
+@@ -786,14 +799,15 @@ private fun ContainerCategoryV2(
          }
      }
  
 -    when (category) {
 -        "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 -            SettingsCard {
++    com.winlator.cmod.ui.settings.YcfGroup {
 +    for (category in if (category == "Hidden settings") listOf("GeneralHidden", "Video", "Compatibility", "Input", "Advanced") else listOf(category)) when (category) {
-+        "GeneralHidden", "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "GeneralHidden", "General" -> Column {
 +            if (if (category == "General") s.editing == null else s.editing != null) SettingsCard {
                  SettingText(uiStr(R.string.name), s.name) { s.name = it }
                  SettingsDivider()
@@ -89376,7 +89449,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                  AudioDriverOptions(
                      s.audio,
                      audioEntries,
-@@ -801,20 +809,8 @@ private fun ContainerCategoryV2(
+@@ -801,20 +815,8 @@ private fun ContainerCategoryV2(
                      onDriverChanged = { s.audio = it },
                      onOptionsConfirmed = { s.audioOptions.putAll(it) }
                  )
@@ -89398,7 +89471,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                  SettingChoice(uiStr(R.string.ui_locale_lc_all), localeDisplayValue(s.locale), localeEntries) {
                      s.locale = normalizeLocaleValue(it)
                  }
-@@ -825,7 +821,7 @@ private fun ContainerCategoryV2(
+@@ -825,7 +827,7 @@ private fun ContainerCategoryV2(
                  SettingsDivider()
                  SettingToggle(uiStr(R.string.ui_fullscreen_stretched), s.fullscreen) { s.fullscreen = it }
              }
@@ -89407,7 +89480,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                  SettingChoice(uiStr(R.string.ui_desktop_theme), s.desktopTheme, listOf("Dark", "Light")) { s.desktopTheme = it }
                  SettingsDivider()
                  SettingChoice(uiStr(R.string.ui_desktop_background), s.desktopBackground, listOf("Image", "Solid Color")) { s.desktopBackground = it }
-@@ -855,12 +851,8 @@ private fun ContainerCategoryV2(
+@@ -855,12 +857,8 @@ private fun ContainerCategoryV2(
                  SettingsDivider()
                  SettingChoice(uiStr(R.string.mouse_warp_override), s.mouseWarp, listOf("disable", "enable", "force")) { s.mouseWarp = it }
              }
@@ -89422,7 +89495,7 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                  SettingsCard {
                      var customScreenSelected by remember {
                          mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
-@@ -879,51 +871,50 @@ private fun ContainerCategoryV2(
+@@ -879,75 +877,56 @@ private fun ContainerCategoryV2(
                          SettingsDivider()
                          SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { s.screen = it }
                      }
@@ -89501,7 +89574,32 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                  }
              }
          }
-@@ -1013,14 +1004,6 @@ private fun ContainerCategoryV2(
+ 
+-        "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Video" -> Column {
+             SettingsCard {
+-                var customScreenSelected by remember {
+-                    mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
+-                }
+-                val shownScreen = if (customScreenSelected) "Custom"
+-                else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
+-                SettingChoice(uiStr(R.string.screen_size), shownScreen, screenEntries) {
+-                    if (it.equals("Custom", true)) {
+-                        customScreenSelected = true
+-                    } else {
+-                        customScreenSelected = false
+-                        s.screen = normalizeResolution(it)
+-                    }
+-                }
+-                if (shownScreen == "Custom") {
+-                    SettingsDivider()
+-                    SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { s.screen = it }
+-                }
+-                SettingsDivider()
+                 SettingChoice(uiStr(R.string.ui_display_server), s.displayServer,
+                     listOf("X11", "X++")) { s.displayServer = it }
+                 SettingsDivider()
+@@ -1013,32 +992,26 @@ private fun ContainerCategoryV2(
                      }
                  }
              }
@@ -89516,7 +89614,28 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
              SettingsCard {
                  SettingChoice(
                      uiStr(R.string.graphics_driver),
-@@ -1067,18 +1050,6 @@ private fun ContainerCategoryV2(
+                     graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver,
+                     graphicsEntries
+                 ) { s.selectGraphicsDriver(StringUtils.parseIdentifier(it)) }
+-                if (s.graphicsDriver.equals("freedreno", true)) {
++                if (s.graphicsDriver.equals("freedreno", true) && s.wrapper.contains("dxvk", true)) {
+                     SettingsDivider()
+                     SettingMappedChoice("Freedreno OpenGL", s.freedrenoVersion,
+                         com.winlator.cmod.contents.OpenGLDriverManager(context).versionLabels(s.freedrenoVersion)) { s.freedrenoVersion = it }
+                 }
+                 catalog?.let { c ->
+                     SettingsDivider()
++                    if (!s.wrapper.contains("dxvk", true)) {
+                     SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, installing, installDriver) {
+                         s.driverVersion = it
+                         s.graphics("version", it)
+                     }
+                     SettingsDivider()
++                    }
+                     ContainerVulkanExtensionsV2(context, s.driverVersion, s.blacklistedExtensions) {
+                         s.graphics("blacklistedExtensions", it)
+                     }
+@@ -1067,33 +1040,13 @@ private fun ContainerCategoryV2(
                  SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) {
                      s.resourceType = it; s.graphics("resourceType", it)
                  }
@@ -89535,7 +89654,35 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
              }
          }
  
-@@ -1129,10 +1100,6 @@ private fun ContainerCategoryV2(
+-        "Compatibility" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Compatibility" -> Column {
+             SettingsCard {
+-                val shownWrapper = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
+-                SettingChoice(uiStr(R.string.dxwrapper), shownWrapper, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it) }
+                 if (s.wrapper.contains("dxvk", true)) catalog?.let { c ->
+-                    val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
+-                    SettingsDivider()
+-                    SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, installing, "DXVK", { v ->
+-                        installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) }
+-                    }) { s.selectDxvkVersion(it) }
+-                    SettingsDivider()
+-                    SettingInstallChoice(uiStr(R.string.vkd3d_version), s.vkd3dVersion, c.vkd3d, installing, "VKD3D", { v ->
++                                        SettingInstallChoice(uiStr(R.string.vkd3d_version), s.vkd3dVersion, c.vkd3d, installing, "VKD3D", { v ->
+                         installRuntime("VKD3D", v) { installed ->
+                             s.vkd3dVersion = installed
+                             s.wrapperValue("vkd3dVersion", installed)
+@@ -1113,10 +1066,6 @@ private fun ContainerCategoryV2(
+                         s.vkd3dLevel = it; s.wrapperValue("vkd3dLevel", it)
+                     }
+                     SettingsDivider()
+-                    SettingText(uiStr(R.string.frame_rate), s.frameRate) {
+-                        s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" })
+-                    }
+-                    SettingsDivider()
+                     SettingToggle(uiStr(R.string.ui_max_frame_latency), s.maxFrameLatency) {
+                         s.maxFrameLatency = it; s.wrapperValue("maxFrameLatency", if (it) "1" else "0")
+                     }
+@@ -1129,27 +1078,15 @@ private fun ContainerCategoryV2(
                          SettingsDivider()
                          SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
                      }
@@ -89546,7 +89693,16 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                  }
              }
              SettingsCard {
-@@ -1149,7 +1116,7 @@ private fun ContainerCategoryV2(
+                 if (arm64) {
+                     SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64")) { s.emulator = it }
+-                    catalog?.let { c ->
+-                        SettingsDivider()
+-                        SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, installing, "FEXCore", { v ->
+-                            installRuntime("FEXCore", v) { installed -> s.fexVersion = installed }
+-                        }) { s.fexVersion = it }
+-                    }
+-                    SettingsDivider()
+-                    SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it }
                      SettingsDivider()
                      SettingToggle(uiStr(R.string.ui_force_ssbs_cpu_speed_fix), s.forceSsbs) { s.forceSsbs = it }
                  }
@@ -89555,7 +89711,38 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
                      catalog?.let { c ->
                          val type = if (arm64) "WOWBox64" else "Box64"
                          val versions = if (arm64) c.wow else c.box
-@@ -1205,14 +1172,8 @@ private fun ContainerCategoryV2(
+@@ -1164,7 +1101,7 @@ private fun ContainerCategoryV2(
+             }
+         }
+ 
+-        "Input" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Input" -> Column {
+             SettingsCard {
+                 SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) { enabled ->
+                     s.exclusive = enabled
+@@ -1183,18 +1120,18 @@ private fun ContainerCategoryV2(
+             }
+         }
+ 
+-        "Storage" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Storage" -> Column {
+             DriveLettersEditorV2(
+                 initialDrives = s.drives,
+                 subtitle = uiStr(R.string.ui_changes_are_saved_with_this_container)
+             ) { s.drives = it }
+         }
+ 
+-        "Environment" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Environment" -> Column {
+             EnvironmentVariablesEditor(cleanContainerEnvironment(s.envVars), onChanged = { s.setEnvironment(it) })
+         }
+ 
+-        else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        else -> Column {
+             if (showHidden) SettingsCard {
+                 val startupEntries = listOf(
+                     "Normal (Load all services)",
+@@ -1205,14 +1142,8 @@ private fun ContainerCategoryV2(
                      s.startup = startupEntries.indexOf(it).coerceAtLeast(0)
                  }
              }
@@ -89571,8 +89758,16 @@ index 52e1f58106395f724e7119000ff94a665740ef72..c80d72a3dd6cb61af7f10fae7c8e98fb
              }
              if (showHidden) com.winlator.cmod.ui.settings.CodecsSettings(s.builtinDecoder, s.softwareDecoding,
                  { s.builtinDecoder = it }, { s.softwareDecoding = it })
+@@ -1227,6 +1158,7 @@ private fun ContainerCategoryV2(
+             }
+         }
+     }
++    }
+ }
+ 
+ @Composable
 diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
-index 49c8136dbf4cb44a48ddcb202a8d0e3dd874bce0..cd4284ecb14f8639ba6f9dcd84d00b759e3f88b6 100644
+index 49c8136..cd4284e 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerSystemStorageInline.kt
 @@ -66,7 +66,7 @@ internal fun ContainerSystemInline(containerId: Int, callbacks: ContainerInlineC
@@ -89596,7 +89791,7 @@ index 49c8136dbf4cb44a48ddcb202a8d0e3dd874bce0..cd4284ecb14f8639ba6f9dcd84d00b75
          SSDivider()
          SSChoice(uiStr(R.string.background), backgroundType, arrayOf("Image", "Color")) { backgroundType = it }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt b/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
-index 12bbb22ba2b71df050690b9b87a469c5ecb32558..a119eff75aae6fdf77a67b24e18c743dff291289 100644
+index 12bbb22..48bf351 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/container/ContainerVideoCompatibilityInline.kt
 @@ -59,7 +59,7 @@ internal fun ContainerWrapperInline(containerId: Int, callbacks: ContainerInline
@@ -89608,8 +89803,16 @@ index 12bbb22ba2b71df050690b9b87a469c5ecb32558..a119eff75aae6fdf77a67b24e18c743d
      var maxLatency by remember { mutableStateOf(initial["maxFrameLatency"] == "1") }
      var asyncShaders by remember { mutableStateOf(initial["async"] == "1") }
      var asyncCache by remember { mutableStateOf(initial["asyncCache"] == "1") }
+@@ -347,7 +347,6 @@ private fun installedVersions(manager: ContentsManager, type: ContentProfile.Con
+     manager.getInstalledProfiles(type).forEach { profile ->
+         if (allowArm64 || !profile.verName.contains("arm64ec", true)) values.add(profile.verName)
+     }
+-    if (selected.isNotBlank()) values.add(selected)
+     if (includeNone) values.add("None")
+     return values
+ }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/containers/ContainersComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/containers/ContainersComposeHost.kt
-index 66c7662cdb004013111aab500101299749d86203..790dbf5234e1e535a1600fec533f45129c7e3441 100644
+index 66c7662..790dbf5 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/containers/ContainersComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/containers/ContainersComposeHost.kt
 @@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
@@ -89694,7 +89897,7 @@ index 66c7662cdb004013111aab500101299749d86203..790dbf5234e1e535a1600fec533f4512
          }
      }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
-index 7c820406cf29834d390686c81690d9762d7bce7b..f79346ffc58caf7f465846a09f11260d84a3c8f9 100644
+index 7c82040..f79346f 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerComposeHost.kt
 @@ -1,6 +1,7 @@
@@ -89882,7 +90085,7 @@ index 7c820406cf29834d390686c81690d9762d7bce7b..f79346ffc58caf7f465846a09f11260d
      if (size < 1024) return "$size B"
      val z = (63 - java.lang.Long.numberOfLeadingZeros(size)) / 10
 diff --git a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
-index 30403569c33ac30dee129ebd8d8f244a04057931..d8a6037c5ca538467ac110b64dad7ff45e05132f 100644
+index 3040356..d8a6037 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
 +++ b/app/src/main/java/com/winlator/cmod/ui/filemanager/FileManagerController.java
 @@ -58,6 +58,7 @@ public class FileManagerController {
@@ -90024,7 +90227,7 @@ index 30403569c33ac30dee129ebd8d8f244a04057931..d8a6037c5ca538467ac110b64dad7ff4
          loadDirectory(currentDir);
      }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
-index 69e75f41e9299d595a1bf18dd447ec13e644841b..9259639c93169f348536398ba3d01f6ec5cd4877 100644
+index 69e75f4..9259639 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ControlsEditorComposeHost.kt
 @@ -310,7 +310,7 @@ private fun ElementFields(
@@ -90119,7 +90322,7 @@ index 69e75f41e9299d595a1bf18dd447ec13e644841b..9259639c93169f348536398ba3d01f6e
  @Composable
  private fun IconGallery(
 diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
-index a1c72c7f93ebac4436936eb33d76ff16cd253250..5e88325ea32b8c8be59b340909db7073db633c71 100644
+index a1c72c7..5e88325 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/ExternalControllerBindingsComposeHost.kt
 @@ -117,7 +117,8 @@ private fun ExternalControllerBindingsScreen(
@@ -90133,7 +90336,7 @@ index a1c72c7f93ebac4436936eb33d76ff16cd253250..5e88325ea32b8c8be59b340909db7073
                      IconButton(onClick = callbacks::onBack) {
                          Icon(
 diff --git a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/InputControlsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/InputControlsComposeHost.kt
-index 0fd499768d3a1632b653fad607fcf3dc1739629c..f19d0394f98135b2f5f542ad8a4bf74b20060b6a 100644
+index 0fd4997..f19d039 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/inputcontrols/InputControlsComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/inputcontrols/InputControlsComposeHost.kt
 @@ -158,7 +158,6 @@ private fun InputControlsScreen(model: InputControlsModel, callbacks: InputContr
@@ -90153,7 +90356,7 @@ index 0fd499768d3a1632b653fad607fcf3dc1739629c..f19d0394f98135b2f5f542ad8a4bf74b
          item { EditorButton(callbacks) }
          item {
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt b/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
-index 68a5d228fa854690c7b6374c1465fedc602b5aba..ffc8cfc09a525a87b609d3c607eb8c97bfbe6bae 100644
+index 68a5d22..ffc8cfc 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/library/ArtworkMotion.kt
 @@ -39,11 +39,11 @@ internal val LocalArtworkMotionPaused = compositionLocalOf { false }
@@ -90171,7 +90374,7 @@ index 68a5d228fa854690c7b6374c1465fedc602b5aba..ffc8cfc09a525a87b609d3c607eb8c97
          }
          prefs.registerOnSharedPreferenceChangeListener(listener)
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt b/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt
-index 5c46c6590de6b7909599dd8afc368c65edbe61e2..076cb1127048a34840a35eed8cdadc72971e3bdc 100644
+index 5c46c65..076cb11 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/library/BitmapComposeCompat.kt
 @@ -547,8 +547,16 @@ private fun LibraryQuickMenu(item: LibraryItem, cb: LibraryCallbacks, dismiss: (
@@ -90192,7 +90395,7 @@ index 5c46c6590de6b7909599dd8afc368c65edbe61e2..076cb1127048a34840a35eed8cdadc72
      )
  }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/library/LibraryComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/library/LibraryComposeHost.kt
-index 332250ffaec5365fe4ec290ab3cbd3dc318334bb..fb668987a8f2f334706caf3b61696bfa24755a27 100644
+index 332250f..fb66898 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/library/LibraryComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/library/LibraryComposeHost.kt
 @@ -129,6 +129,7 @@ object LibraryComposeHost {
@@ -90204,7 +90407,7 @@ index 332250ffaec5365fe4ec290ab3cbd3dc318334bb..fb668987a8f2f334706caf3b61696bfa
      @JvmStatic
      fun create(
 diff --git a/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComponentsUi.kt b/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComponentsUi.kt
-index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fbc5549090 100644
+index faa30d1..4aea616 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComponentsUi.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComponentsUi.kt
 @@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.Color
@@ -90255,16 +90458,24 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
                      )
                  }
                  if (showLocalInstallProgress) item(key = "local-progress") {
-@@ -326,7 +335,7 @@ internal fun OnboardingComponentsScreen(
+@@ -326,10 +335,12 @@ internal fun OnboardingComponentsScreen(
                          InstallProgressCard(installingLabel, installingProgress)
                      }
                      Spacer(Modifier.height(12.dp))
 -                    CategorySelector(category) { category = it }
+-                    if (showBundled) {
+-                        Spacer(Modifier.height(10.dp))
+-                        CoreComponentCard(
 +                    CategorySelector(category, categories) { category = it }
-                     if (showBundled) {
-                         Spacer(Modifier.height(10.dp))
-                         CoreComponentCard(
-@@ -337,7 +346,10 @@ internal fun OnboardingComponentsScreen(
++                }
++                if (all.isEmpty()) item { LoadingCard() }
++                else item(key = "ycf-list") {
++                    com.winlator.cmod.ui.settings.YcfGroup {
++                        if (showBundled) CoreComponentCard(
+                             ready = ready,
+                             progress = progress,
+                             installed = bundledInstalled.value,
+@@ -337,21 +348,18 @@ internal fun OnboardingComponentsScreen(
                              busy = installing == bundledRuntimeId,
                              locked = installing != null,
                              onInstall = cb::onInstallBundledRuntime,
@@ -90274,9 +90485,52 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
 +                            percent = installingProgress,
 +                            onCancel = cb::onCancelDownload
                          )
++                        visible.forEach {
++                            androidx.compose.runtime.key(it.id) {
++                                ComponentCard(it, installing == it.id, installing != null, installingLabel, installingProgress, cb)
++                            }
++                        }
                      }
                  }
-@@ -417,6 +429,9 @@ private fun SourceSelector(
+-                if (all.isEmpty()) item { LoadingCard() }
+-                else items(visible, key = { it.id }) {
+-                    ComponentCard(
+-                        it,
+-                        installing == it.id,
+-                        installing != null,
+-                        installingLabel,
+-                        installingProgress,
+-                        cb
+-                    )
+-                }
+             }
+         }
+         // The Back/Continue footer only belongs to the first-run flow.
+@@ -391,15 +399,14 @@ private fun ComponentList(
+                 )
+             }
+         }
+-        else items(list, key = { it.id }) {
+-            ComponentCard(
+-                it,
+-                installing == it.id,
+-                installing != null,
+-                installingLabel,
+-                installingProgress,
+-                cb
+-            )
++        else item(key = "ycf-list") {
++            com.winlator.cmod.ui.settings.YcfGroup {
++                list.forEach {
++                    androidx.compose.runtime.key(it.id) {
++                        ComponentCard(it, installing == it.id, installing != null, installingLabel, installingProgress, cb)
++                    }
++                }
++            }
+         }
+     }
+ }
+@@ -417,6 +424,9 @@ private fun SourceSelector(
      onManage: (() -> Unit)?
  ) {
      val scrollable = sourceNames.isNotEmpty() || onManage != null
@@ -90286,7 +90540,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
      Surface(
          if (compact) Modifier else Modifier.fillMaxWidth(),
          shape = WinZShapes.Medium,
-@@ -429,6 +444,7 @@ private fun SourceSelector(
+@@ -429,6 +439,7 @@ private fun SourceSelector(
          ) {
              val part = if (compact || scrollable) Modifier else Modifier.weight(1f)
              SourcePart(Icons.Outlined.Dns, uiStr(R.string.ui_winlator_servers), selected == SOURCE_SERVERS, { onSelect(SOURCE_SERVERS) }, part)
@@ -90294,7 +90548,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
              sourceNames.forEachIndexed { index, name ->
                  SourcePart(Icons.Outlined.Link, name, selected == index, { onSelect(index) }, part)
              }
-@@ -523,6 +539,7 @@ private fun LandscapeComponentsHeader(
+@@ -523,6 +534,7 @@ private fun LandscapeComponentsHeader(
  @Composable
  private fun CategorySelector(
      selected: String,
@@ -90302,7 +90556,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
      contentPadding: PaddingValues = PaddingValues(0.dp),
      select: (String) -> Unit
  ) {
-@@ -532,7 +549,7 @@ private fun CategorySelector(
+@@ -532,7 +544,7 @@ private fun CategorySelector(
          Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(contentPadding),
          horizontalArrangement = Arrangement.spacedBy(7.dp)
      ) {
@@ -90311,7 +90565,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
              Surface(
                  onClick = { select(it) },
                  shape = WinZShapes.Small,
-@@ -555,8 +572,13 @@ private fun CoreComponentCard(
+@@ -555,13 +567,20 @@ private fun CoreComponentCard(
      busy: Boolean,
      locked: Boolean,
      onInstall: () -> Unit,
@@ -90323,10 +90577,20 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
  ) {
 +    val downloading = busy && label?.startsWith("Downloading ") == true
 +    val speed = if (downloading) com.winlator.cmod.ui.rememberYcfDownloadSpeed() else ""
++    val grouped = com.winlator.cmod.ui.settings.LocalYcfGrouped.current
++    if (grouped) com.winlator.cmod.ui.settings.SettingsDivider()
      Surface(
          Modifier.fillMaxWidth(),
-         shape = WinZShapes.Medium,
-@@ -569,6 +591,8 @@ private fun CoreComponentCard(
+-        shape = WinZShapes.Medium,
+-        color = MaterialTheme.colorScheme.surface,
+-        border = BorderStroke(1.dp, hairlineColor())
++        shape = if (grouped) androidx.compose.ui.graphics.RectangleShape else WinZShapes.Medium,
++        color = if (grouped) Color.Transparent else MaterialTheme.colorScheme.surface,
++        border = if (grouped) null else BorderStroke(1.dp, hairlineColor())
+     ) {
+         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+             Icon(Icons.AutoMirrored.Outlined.InsertDriveFile, null, modifier = Modifier.size(28.dp))
+@@ -569,6 +588,8 @@ private fun CoreComponentCard(
              Column(Modifier.weight(1f)) {
                  ScrollableName(bundledRuntimeName)
                  val status = when {
@@ -90335,7 +90599,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
                      busy -> uiStr(R.string.ui_working)
                      installed && inUse -> uiStr(R.string.ui_bundled_installed_in_use)
                      installed -> uiStr(R.string.ui_bundled_installed)
-@@ -578,6 +602,7 @@ private fun CoreComponentCard(
+@@ -578,6 +599,7 @@ private fun CoreComponentCard(
                  Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
              }
              when {
@@ -90343,16 +90607,26 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
                  busy || (!ready.value && !installed) -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                  installed -> Button(
                      onClick = onRemove,
-@@ -645,6 +670,8 @@ private fun ComponentCard(
+@@ -645,11 +667,15 @@ private fun ComponentCard(
      installingProgress: Int,
      cb: OnboardingCallbacks
  ) {
 +    val downloading = busy && installingLabel?.startsWith("Downloading ") == true
 +    val speed = if (downloading) com.winlator.cmod.ui.rememberYcfDownloadSpeed() else ""
++    val grouped = com.winlator.cmod.ui.settings.LocalYcfGrouped.current
++    if (grouped) com.winlator.cmod.ui.settings.SettingsDivider()
      Surface(
          Modifier.fillMaxWidth(),
-         shape = WinZShapes.Medium,
-@@ -658,6 +685,11 @@ private fun ComponentCard(
+-        shape = WinZShapes.Medium,
+-        color = MaterialTheme.colorScheme.surface,
+-        border = BorderStroke(1.dp, hairlineColor())
++        shape = if (grouped) androidx.compose.ui.graphics.RectangleShape else WinZShapes.Medium,
++        color = if (grouped) Color.Transparent else MaterialTheme.colorScheme.surface,
++        border = if (grouped) null else BorderStroke(1.dp, hairlineColor())
+     ) {
+         Column(Modifier.padding(12.dp)) {
+             Row(verticalAlignment = Alignment.CenterVertically) {
+@@ -658,6 +684,11 @@ private fun ComponentCard(
                  Column(Modifier.weight(1f)) {
                      ScrollableName(item.name)
                      val status = when {
@@ -90364,7 +90638,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
                          busy && installingProgress >= 0 ->
                              "${installingLabel ?: "Installing"} • ${installingProgress}%"
                          busy -> installingLabel ?: uiStr(R.string.ui_working)
-@@ -670,7 +702,10 @@ private fun ComponentCard(
+@@ -670,7 +701,10 @@ private fun ComponentCard(
                          style = MaterialTheme.typography.bodySmall
                      )
                  }
@@ -90376,7 +90650,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
                  else if (item.installed && item.removable) {
                      Button(
                          onClick = { cb.onRemove(item.id) },
-@@ -775,12 +810,6 @@ private fun ManagerTopBar(onBack: () -> Unit) {
+@@ -775,12 +809,6 @@ private fun ManagerTopBar(onBack: () -> Unit) {
          IconButton(onClick = onBack) {
              Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = uiStr(R.string.ui_back))
          }
@@ -90390,7 +90664,7 @@ index faa30d1bca9db87a0e0477fe84500a6b718b53a6..08858c227d07178ad1ba065f1394d3fb
  }
  
 diff --git a/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComposeHost.kt
-index a2f43a19a6e63a4c08b332531d58323d295d5c4d..e44005b7fc46eca9f505e01999e44e52513f0228 100644
+index a2f43a1..e44005b 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/onboarding/OnboardingComposeHost.kt
 @@ -44,6 +44,7 @@ data class OnboardingComponent @JvmOverloads constructor(
@@ -90403,10 +90677,10 @@ index a2f43a19a6e63a4c08b332531d58323d295d5c4d..e44005b7fc46eca9f505e01999e44e52
      fun onBrowseLocal()
 diff --git a/app/src/main/java/com/winlator/cmod/ui/onboarding/TurnipDriversDialog.kt b/app/src/main/java/com/winlator/cmod/ui/onboarding/TurnipDriversDialog.kt
 new file mode 100644
-index 0000000000000000000000000000000000000000..a28adbbe6d7e5603f9468e7cb4837a94eb026d3b
+index 0000000..9b5588b
 --- /dev/null
 +++ b/app/src/main/java/com/winlator/cmod/ui/onboarding/TurnipDriversDialog.kt
-@@ -0,0 +1,333 @@
+@@ -0,0 +1,335 @@
 +package com.winlator.cmod.ui.onboarding
 +
 +import android.content.Context
@@ -90476,6 +90750,8 @@ index 0000000000000000000000000000000000000000..a28adbbe6d7e5603f9468e7cb4837a94
 +    sources.forEach { array.put(JSONObject().put("name", it.name).put("repo", it.repo)) }
 +    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("sources", array.toString()).apply()
 +}
++
++internal fun ycfDriverSourceNames(context: Context): List<String> = driverSources(context).map { it.name }
 +
 +/** Installed driver folder (lower case) -> name of the source it was downloaded from. */
 +internal fun ycfDriverSourceIndex(context: Context): Map<String, String> {
@@ -90741,7 +91017,7 @@ index 0000000000000000000000000000000000000000..a28adbbe6d7e5603f9468e7cb4837a94
 +    )
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt b/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
-index 0de971f26111d1e98e19510a9511185714c15c27..4240488f1de2d6c6e7a0c28f2d7d59dff47f7ab7 100644
+index 0de971f..4240488 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/ContainersSettingsActivity.kt
 @@ -209,7 +209,8 @@ private fun ContainersSettingsScreen(
@@ -90754,8 +91030,68 @@ index 0de971f26111d1e98e19510a9511185714c15c27..4240488f1de2d6c6e7a0c28f2d7d59df
                  navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Outlined.ArrowBack, null) } }
              )
          },
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/EnvironmentVariablesEditor.kt b/app/src/main/java/com/winlator/cmod/ui/settings/EnvironmentVariablesEditor.kt
+index e44f0a9..6f90ea3 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/EnvironmentVariablesEditor.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/EnvironmentVariablesEditor.kt
+@@ -99,14 +99,9 @@ fun EnvironmentVariablesEditor(
+ 
+     fun commit() = onChanged(serializeEnvironmentVariables(rows))
+ 
+-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
++    Column(modifier) {
+         if (rows.isEmpty()) {
+-            Surface(
+-                modifier = Modifier.fillMaxWidth(),
+-                shape = RoundedCornerShape(12.dp),
+-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+-                color = MaterialTheme.colorScheme.surface
+-            ) {
++            SettingsCard {
+                 Text(
+                     uiStr(R.string.ui_no_environment_variables_added),
+                     modifier = Modifier.padding(14.dp),
+@@ -135,7 +130,7 @@ fun EnvironmentVariablesEditor(
+                 }
+             }
+         }
+-        OutlinedButton(onClick = { addOpen = true }, modifier = Modifier.fillMaxWidth()) {
++        OutlinedButton(onClick = { addOpen = true }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+             Icon(Icons.Outlined.Add, null, modifier = Modifier.size(18.dp))
+             Spacer(Modifier.size(7.dp))
+             Text(uiStr(R.string.ui_add_variable))
+diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/FrameGenerationSettings.kt b/app/src/main/java/com/winlator/cmod/ui/settings/FrameGenerationSettings.kt
+index d969e76..b48f62b 100644
+--- a/app/src/main/java/com/winlator/cmod/ui/settings/FrameGenerationSettings.kt
++++ b/app/src/main/java/com/winlator/cmod/ui/settings/FrameGenerationSettings.kt
+@@ -41,6 +41,7 @@ fun FrameGenerationSettings(
+     onMultiplierChanged: (Int) -> Unit,
+     onTargetRateChanged: (Int) -> Unit,
+     onFlowScaleChanged: (Int) -> Unit,
++    showToggle: Boolean = true,
+ ) {
+     val context = LocalContext.current
+     val scope = rememberCoroutineScope()
+@@ -81,7 +82,7 @@ fun FrameGenerationSettings(
+ 
+     SettingsCard {
+         val useWfg = true // YCF: LSFG removed, WFG only
+-        SettingToggle(if (useWfg) uiStr(R.string.ui_enable_wfg_frame_generation) else uiStr(R.string.ui_enable_lsfg_frame_generation), enabled) { requested ->
++        if (showToggle) SettingToggle(if (useWfg) uiStr(R.string.ui_enable_wfg_frame_generation) else uiStr(R.string.ui_enable_lsfg_frame_generation), enabled) { requested ->
+             if (!requested) {
+                 enableAfterImport = false
+                 onEnabledChanged(false)
+@@ -94,7 +95,7 @@ fun FrameGenerationSettings(
+         }
+ 
+         if (enabled) {
+-            SettingsDivider()
++            if (showToggle) SettingsDivider()
+             val targetLabels = linkedMapOf(
+                 -1 to "Automatic (display)",
+                 0 to "Fixed multiplier",
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/GpuTestsActivity.kt b/app/src/main/java/com/winlator/cmod/ui/settings/GpuTestsActivity.kt
-index f7533ba187ecf3a035cc7f34e39ca3bee16df35a..97d4c15ff27faaa56509f122b39ae16b4b778ea1 100644
+index f7533ba..97d4c15 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/GpuTestsActivity.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/GpuTestsActivity.kt
 @@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.width
@@ -90836,10 +91172,19 @@ index f7533ba187ecf3a035cc7f34e39ca3bee16df35a..97d4c15ff27faaa56509f122b39ae16b
                      }
                  }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
-index 8c4bf7a6ec0c1be4946f240baeb1c1d11ecd04c4..d9c039e3f7d8c5277d0c93372e6b99133beced38 100644
+index 8c4bf7a..ff49b5e 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/RuntimeSettingsSupport.kt
-@@ -281,7 +281,9 @@ internal suspend fun loadSettingsCatalog(
+@@ -271,6 +271,8 @@ internal suspend fun loadSettingsCatalog(
+     val driverOptions = linkedMapOf<String, DriverOption>()
+ 
+     context.resources.getStringArray(R.array.wrapper_graphics_driver_version_entries).forEach { version ->
++        // YCF: "ycf turnip" is the only bundled Turnip driver where it is supported.
++        if (android.os.Build.VERSION.SDK_INT >= 30 && version.startsWith("turnip", ignoreCase = true)) return@forEach
+         if (version.equals("System", ignoreCase = true) || GPUInformation.isDriverSupported(version, context)) {
+             driverOptions[version.lowercase()] = DriverOption(version, version, true, official = true)
+         }
+@@ -281,7 +283,9 @@ internal suspend fun loadSettingsCatalog(
              .joinToString(" ")
              .ifBlank { id }
          rendererDrivers[id] = label
@@ -90850,7 +91195,7 @@ index 8c4bf7a6ec0c1be4946f240baeb1c1d11ecd04c4..d9c039e3f7d8c5277d0c93372e6b9913
      }
      val remoteDrivers = cachedRemoteDrivers ?: if (allowNetwork) {
          runCatching { RemoteDriverCatalog.load(context) }.getOrNull()?.toList()?.also { cachedRemoteDrivers = it }
-@@ -296,7 +298,8 @@ internal suspend fun loadSettingsCatalog(
+@@ -296,13 +300,16 @@ internal suspend fun loadSettingsCatalog(
          }
      }
      if (selectedDriver.isNotBlank() && driverOptions.values.none { it.id.equals(selectedDriver, ignoreCase = true) }) {
@@ -90860,7 +91205,16 @@ index 8c4bf7a6ec0c1be4946f240baeb1c1d11ecd04c4..d9c039e3f7d8c5277d0c93372e6b9913
      }
  
      SettingsCatalog(
-@@ -322,7 +325,11 @@ internal suspend fun loadSettingsCatalog(
+         dxvk = versions(
+             ContentProfile.ContentType.CONTENT_TYPE_DXVK,
+-            context.resources.getStringArray(R.array.dxvk_version_entries).toList(),
++            // YCF: on arm64 only the default DXVK ships as installed.
++            if (arm64) listOf(DefaultVersion.DXVK)
++            else context.resources.getStringArray(R.array.dxvk_version_entries).toList(),
+             selectedDxvk
+         ),
+         vkd3d = versions(
+@@ -322,7 +329,11 @@ internal suspend fun loadSettingsCatalog(
              ContentProfile.ContentType.CONTENT_TYPE_WOWBOX64,
              listOf(DefaultVersion.WOWBOX64), selectedBox, false
          ),
@@ -90873,7 +91227,82 @@ index 8c4bf7a6ec0c1be4946f240baeb1c1d11ecd04c4..d9c039e3f7d8c5277d0c93372e6b9913
          rendererDrivers = rendererDrivers
      )
  }
-@@ -830,6 +837,28 @@ internal fun SettingText(
+@@ -443,8 +454,28 @@ private fun settingChoiceEntries(label: String, entries: List<String>): List<Str
+ private fun settingChoiceSelected(label: String, selected: String): String =
+     if (label == uiStr(R.string.graphics_driver) && selected.equals("wrapper", ignoreCase = true)) "Zink" else selected
+ 
++/** YCF: true inside a [YcfGroup]; cards then draw no frame of their own, only a divider. */
++internal val LocalYcfGrouped = androidx.compose.runtime.staticCompositionLocalOf { false }
++
++/** YCF: one frame around a whole settings list, rows separated by lines, no gaps. */
++@Composable
++internal fun YcfGroup(content: @Composable () -> Unit) {
++    Surface(
++        modifier = Modifier.fillMaxWidth(),
++        shape = RoundedCornerShape(14.dp),
++        color = MaterialTheme.colorScheme.surface,
++        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .72f))
++    ) {
++        androidx.compose.runtime.CompositionLocalProvider(LocalYcfGrouped provides true) { Column { content() } }
++    }
++}
++
+ @Composable
+ internal fun SettingsCard(content: @Composable () -> Unit) {
++    if (LocalYcfGrouped.current) {
++        Column(Modifier.fillMaxWidth()) { SettingsDivider(); content() }
++        return
++    }
+     Surface(
+         modifier = Modifier.fillMaxWidth(),
+         shape = RoundedCornerShape(14.dp),
+@@ -664,6 +695,14 @@ internal fun SettingInstallChoice(
+ ) {
+     var expanded by remember { mutableStateOf(false) }
+     var filter by remember { mutableStateOf("All") }
++    // YCF: a saved version that is not installed is replaced by an installed one.
++    androidx.compose.runtime.LaunchedEffect(selected, catalog) {
++        val missing = selected.isNotBlank() && catalog.installed.none { it.equals(selected, ignoreCase = true) }
++        if ((prefix == "FEXCore" || prefix == "DXVK") && missing) {
++            val preferred = if (prefix == "FEXCore") DefaultVersion.FEXCORE else DefaultVersion.DXVK
++            (catalog.installed.firstOrNull { it == preferred } ?: catalog.installed.lastOrNull())?.let(onSelected)
++        }
++    }
+     Box(Modifier.fillMaxWidth()) {
+         Surface(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth(), color = Color.Transparent) {
+             Row(
+@@ -687,14 +726,14 @@ internal fun SettingInstallChoice(
+             val ctx = androidx.compose.ui.platform.LocalContext.current
+             val srcIndex = remember(ctx) { YcfSources.index(ctx) }
+             fun tagOf(value: String) = YcfSources.labelOf(srcIndex, catalog.bundled.any { it.equals(value, ignoreCase = true) }, value)
+-            fun listed(value: String) = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
++            fun listed(value: String) = catalog.installed.any { it.equals(value, ignoreCase = true) }
+             FilterChipsRow(YcfSources.chips(ctx, catalog.all.filter { listed(it) }.map { tagOf(it) }), filter) { filter = it }
+             // Only installed components are listed; downloads happen from the Components screen.
+             catalog.all.filter { value ->
+-                val isAvailable = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
++                val isAvailable = catalog.installed.any { it.equals(value, ignoreCase = true) }
+                 isAvailable && (filter == "All" || tagOf(value) == filter)
+             }.forEach { value ->
+-                val available = catalog.installed.any { it.equals(value, ignoreCase = true) } || value == selected
++                val available = catalog.installed.any { it.equals(value, ignoreCase = true) }
+                 val busy = "$prefix:$value" in installing
+                 DropdownMenuItem(
+                     text = {
+@@ -763,9 +802,10 @@ internal fun SettingDriverChoice(
+         ) {
+             // The "Custom" tag is replaced by the name of the download source the driver came from.
+             val ctx = androidx.compose.ui.platform.LocalContext.current
+-            val srcIndex = remember(ctx) { YcfSources.index(ctx) }
++            val srcIndex = remember(ctx) { com.winlator.cmod.ui.onboarding.ycfDriverSourceIndex(ctx) }
++            val srcNames = remember(ctx) { com.winlator.cmod.ui.onboarding.ycfDriverSourceNames(ctx) }
+             fun tagOf(option: DriverOption) = YcfSources.labelOf(srcIndex, option.official, option.label, option.id)
+-            FilterChipsRow(YcfSources.chips(ctx, options.filter { it.installed }.map { tagOf(it) }), filter) { filter = it }
++            FilterChipsRow(YcfSources.chips(srcNames, options.filter { it.installed }.map { tagOf(it) }), filter) { filter = it }
+             // Only installed drivers are listed; downloads happen from the Components screen.
+             options.filter { option ->
+                 option.installed && (filter == "All" || tagOf(option) == filter)
+@@ -830,6 +870,28 @@ internal fun SettingText(
      )
  }
  
@@ -90903,7 +91332,7 @@ index 8c4bf7a6ec0c1be4946f240baeb1c1d11ecd04c4..d9c039e3f7d8c5277d0c93372e6b9913
  internal fun CpuSelectorRow(
      title: String,
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
-index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0cefdb76577 100644
+index 96d3f24..8602f7a 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/SettingsComposeHost.kt
 @@ -3,6 +3,11 @@ package com.winlator.cmod.ui.settings
@@ -90928,7 +91357,7 @@ index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0ce
  import androidx.compose.foundation.clickable
  import androidx.compose.foundation.layout.Arrangement
  import androidx.compose.foundation.layout.Box
-@@ -170,77 +178,32 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+@@ -170,96 +178,48 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
      val configuration = LocalConfiguration.current
      val landscape = configuration.screenWidthDp > configuration.screenHeightDp
      val activity = context as? MainActivity
@@ -91015,11 +91444,43 @@ index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0ce
 +            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 30.dp),
 +            verticalArrangement = Arrangement.spacedBy(0.dp)
          ) {
-             item("theme") { WinlatorThemePreferenceCard() }
-             item("language") { GroupCard { AppLanguagePreference() } }
-@@ -278,34 +241,12 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
-             item("winlator-path") { NavigationRow(Icons.Outlined.Storage, uiStr(R.string.ui_winlator_path), model.winlatorPath, callbacks::onChooseWinlatorPath) }
-             item("shortcut-path") { NavigationRow(Icons.Outlined.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, callbacks::onChooseShortcutPath) }
+-            item("theme") { WinlatorThemePreferenceCard() }
+-            item("language") { GroupCard { AppLanguagePreference() } }
+-            run {
+-                // Appearance title intentionally left out
+-            }
++            item("ycf-settings") {
++            YcfGroup {
++            run { WinlatorThemePreferenceCard() }
++            run { GroupCard { AppLanguagePreference() } }
+ 
+-            item("environment-title") { SectionTitle(uiStr(R.string.ui_environments)) }
+-            item("components") {
++            run {
+                 NavigationRow(Icons.Outlined.Apps, uiStr(R.string.ui_components), null, callbacks::onOpenComponents)
+             }
+ 
+-            item("file-manager") {
++            run {
+                 NavigationRow(Icons.Outlined.FolderOpen, uiStr(R.string.ui_file_manager), null) {
+                     activity?.navigateToMainDestination(R.id.main_menu_file_manager)
+                 }
+             }
+-            item("presets-title") { SectionTitle(uiStr(R.string.ui_presets)) }
+-            item("presets") {
++            run {
+                 GroupCard {
+                     PresetChoiceRow(
+                         icon = Icons.Outlined.Speed,
+@@ -274,38 +234,14 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+             }
+ 
+             if (showHidden) {
+-            item("paths-title") { SectionTitle(uiStr(R.string.ui_path_settings)) }
+-            item("winlator-path") { NavigationRow(Icons.Outlined.Storage, uiStr(R.string.ui_winlator_path), model.winlatorPath, callbacks::onChooseWinlatorPath) }
+-            item("shortcut-path") { NavigationRow(Icons.Outlined.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, callbacks::onChooseShortcutPath) }
++            run { NavigationRow(Icons.Outlined.Storage, uiStr(R.string.ui_winlator_path), model.winlatorPath, callbacks::onChooseWinlatorPath) }
++            run { NavigationRow(Icons.Outlined.FolderOpen, uiStr(R.string.ui_shortcut_export_path), model.shortcutPath, callbacks::onChooseShortcutPath) }
  
 -            item("library-title") { SectionTitle(uiStr(R.string.ui_library)) }
 -            item("library-artwork") {
@@ -91045,8 +91506,7 @@ index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0ce
  
 -            item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
 -            item("xserver") {
-+            if (showHidden) item("xserver-title") { SectionTitle(stringResource(R.string.xserver)) }
-+            if (showHidden) item("xserver") {
++            if (showHidden) {
                  GroupCard {
 -                    CursorSpeedRow(model.cursorSpeedPercent, callbacks::onCursorSpeedChanged)
                      if (showHidden) {
@@ -91054,54 +91514,110 @@ index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0ce
                      ToggleRow(stringResource(R.string.use_dri3_extension), model.useDri3) { callbacks.onBooleanChanged("use_dri3", it) }
                      if (model.xrSupported) {
                          GroupDivider()
-@@ -341,32 +282,21 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
-             item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
-             item("imagefs") { NavigationRow(Icons.Outlined.Refresh, stringResource(R.string.reinstall_imagefs), null, callbacks::onReinstallImageFs) }
+@@ -320,8 +256,7 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+             }
  
-+            }
+             if (showHidden) {
+-            item("experimental-title") { SectionTitle(stringResource(R.string.experimental)) }
+-            item("experimental") {
++            run {
+                 GroupCard {
+                     ToggleRow(stringResource(R.string.enable_file_provider), model.fileProvider) { callbacks.onBooleanChanged("enable_file_provider", it) }
+                     GroupDivider()
+@@ -336,40 +271,28 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+                     ToggleRow(stringResource(R.string.remove_loading_bar_when_booting_games), model.removeLoadingBar) { callbacks.onBooleanChanged("remove_loading_bar_when_booting_games", it) }
+                 }
+             }
+-            item("contents-url") { EditableValueCard(uiStr(R.string.ui_downloadable_contents_url), model.contentsUrl, callbacks::onContentsUrlChanged) }
++            run { EditableValueCard(uiStr(R.string.ui_downloadable_contents_url), model.contentsUrl, callbacks::onContentsUrlChanged) }
 +
-             item("storage") {
++            run { NavigationRow(Icons.Outlined.Refresh, stringResource(R.string.reinstall_imagefs), null, callbacks::onReinstallImageFs) }
+ 
+-            item("imagefs-title") { SectionTitle(stringResource(R.string.imagefs)) }
+-            item("imagefs") { NavigationRow(Icons.Outlined.Refresh, stringResource(R.string.reinstall_imagefs), null, callbacks::onReinstallImageFs) }
++            }
+ 
+-            item("storage") {
++            run {
                  NavigationRow(Icons.Outlined.Storage, uiStr(R.string.storage_title), null) {
                      storage.launch(Intent(context, com.winlator.cmod.storage.StorageActivity::class.java))
                  }
              }
-             item("labs") {
+-            item("labs") {
 -                NavigationRow(Icons.Outlined.Memory, uiStr(R.string.ui_labs), null) {
 -                    context.startActivity(Intent(context, WinlatorLabsActivity::class.java))
-+                NavigationRow(Icons.Outlined.Memory, "GPU Benchmark", null) {
-+                    context.startActivity(Intent(context, GpuTestsActivity::class.java))
-                 }
-             }
- 
+-                }
+-            }
+-
 -            item("about-title") { SectionTitle(uiStr(R.string.ui_about)) }
 -            item("app-updates") {
 -                NavigationRow(Icons.Outlined.Refresh, uiStr(R.string.ui_app_updates), uiStr(R.string.ui_check_for_upstream_updates)) {
 -                    openedUpdater = true
 -                    updateNotice = null
 -                    activity?.let { UpstreamUpdates.show(it) }
--                }
--            }
++            run {
++                NavigationRow(Icons.Outlined.Memory, "GPU Benchmark", null) {
++                    context.startActivity(Intent(context, GpuTestsActivity::class.java))
+                 }
+             }
 -            item("about") {
 -                NavigationRow(Icons.Outlined.Info, uiStr(R.string.about), null) { activity?.showAboutDialog() }
 -            }
 -            }
--
-             item("crash-logs") {
+ 
+-            item("crash-logs") {
 -                NavigationRow(Icons.Outlined.Info, "Crash logs", "Last crash report (one file, replaced on each crash)") { showCrashLog = true }
++            run {
 +                NavigationRow(Icons.Outlined.Info, "Game logs", "Last 10 game launches: exit status and Wine output") { showCrashLog = true }
              }
  
-             item("show-hidden") {
-@@ -377,6 +307,8 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
+-            item("show-hidden") {
++            run {
+                 GroupCard {
+                     ToggleRow("Show hidden settings", showHidden, null) {
+                         showHidden = it
+@@ -377,6 +300,11 @@ private fun SettingsScreen(model: SettingsModel, callbacks: SettingsCallbacks) {
                      }
                  }
              }
++            }
++            }
 +
++            item("ycf-credit-gap") { Spacer(Modifier.height(14.dp)) }
 +            item("ycf-credit") { YcfCreditCard() }
          }
      }
  }
-@@ -504,25 +436,26 @@ private fun PresetChoiceRow(
+@@ -394,6 +322,10 @@ private fun SectionTitle(text: String) {
+ 
+ @Composable
+ private fun GroupCard(content: @Composable () -> Unit) {
++    if (LocalYcfGrouped.current) {
++        Column(Modifier.fillMaxWidth()) { GroupDivider(); content() }
++        return
++    }
+     Surface(
+         modifier = Modifier.fillMaxWidth(),
+         shape = RoundedCornerShape(12.dp),
+@@ -409,12 +341,14 @@ private fun GroupDivider() {
+ 
+ @Composable
+ private fun NavigationRow(icon: ImageVector, title: String, subtitle: String?, onClick: () -> Unit) {
++    val grouped = LocalYcfGrouped.current
++    if (grouped) GroupDivider()
+     Surface(
+         onClick = onClick,
+         modifier = Modifier.fillMaxWidth(),
+-        shape = RoundedCornerShape(12.dp),
+-        color = MaterialTheme.colorScheme.surface,
+-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
++        shape = RoundedCornerShape(if (grouped) 0.dp else 12.dp),
++        color = if (grouped) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
++        border = if (grouped) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+     ) {
+         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+             SmallIcon(icon)
+@@ -504,25 +438,26 @@ private fun PresetChoiceRow(
              android.widget.Toast.makeText(ctx, if (ok) "Preset exported" else "Export failed", android.widget.Toast.LENGTH_SHORT).show()
          }
      }
@@ -91146,7 +91662,7 @@ index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0ce
          }
      }
  
-@@ -564,10 +497,7 @@ private fun PresetChoiceRow(
+@@ -564,10 +499,7 @@ private fun PresetChoiceRow(
                              text = { Text("Import") },
                              onClick = {
                                  actionsOpen = false
@@ -91158,7 +91674,7 @@ index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0ce
                              }
                          )
                          if (selectedId.isNotBlank()) DropdownMenuItem(
-@@ -795,43 +725,133 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
+@@ -795,43 +727,133 @@ private fun EditableInlineValue(label: String, initial: String, onSave: (String)
  
  @Composable
  private fun CrashLogDialog(context: Context, onDismiss: () -> Unit) {
@@ -91307,7 +91823,7 @@ index 96d3f24ea3e9023fab855f65e3188b095769152d..cc7d6353ff916c0baedd8db2f1a5f0ce
 +    }
 +}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt b/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt
-index 65dbd00e15912edb5a6a3158438799d64713ed21..ce60b4f65ae7436776c1205cb66dea9e76d26c93 100644
+index 65dbd00..73c9838 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/YcfSources.kt
 @@ -22,6 +22,8 @@ internal object YcfSources {
@@ -91319,16 +91835,26 @@ index 65dbd00e15912edb5a6a3158438799d64713ed21..ce60b4f65ae7436776c1205cb66dea9e
          return map
      }
  
-@@ -41,6 +43,7 @@ internal object YcfSources {
+@@ -36,11 +38,15 @@ internal object YcfSources {
+     }
+ 
+     /** Filter chips: All, Official, one per source, and "Custom" only if some listed item has no known source. */
+-    fun chips(context: Context, labels: List<String>): List<String> {
++    fun chips(context: Context, labels: List<String>): List<String> =
++        chips(ExternalSources.list(context).map { it.name }, labels)
++
++    fun chips(sources: List<String>, labels: List<String>): List<String> {
+         val chips = ArrayList<String>()
          chips.add("All")
          chips.add("Official")
-         for (source in ExternalSources.list(context)) if (source.name !in chips) chips.add(source.name)
+-        for (source in ExternalSources.list(context)) if (source.name !in chips) chips.add(source.name)
++        for (source in sources) if (source !in chips) chips.add(source)
 +        for (label in labels) if (label != "Custom" && label !in chips) chips.add(label)
          if (labels.contains("Custom") && "Custom" !in chips) chips.add("Custom")
          return chips
      }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt b/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
-index 3552c0d490aa91e5b4b081f54c28e61fc8cb882b..aac5e0eced4db1df5997945e0d201475972291fa 100644
+index 3552c0d..ec90b97 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/settings/YcfUi.kt
 @@ -58,22 +58,26 @@ internal fun YcfCpuRow(label: String, selected: List<Boolean>, onChanged: (Int,
@@ -91368,8 +91894,44 @@ index 3552c0d490aa91e5b4b081f54c28e61fc8cb882b..aac5e0eced4db1df5997945e0d201475
          }
      }
      Row(
+@@ -87,3 +91,35 @@ internal fun YcfArtworkRow(shortcut: Shortcut) {
+         TextButton(onClick = { picker.launch("image/*") }) { Text("Choose") }
+     }
+ }
++
++/** YCF: the General / Hidden settings / Environment tabs inside one container. */
++@Composable
++internal fun YcfTabBar(
++    tabs: List<Pair<String, androidx.compose.ui.graphics.vector.ImageVector>>,
++    selected: String,
++    onSelect: (String) -> Unit
++) {
++    androidx.compose.material3.Surface(
++        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
++        shape = RoundedCornerShape(14.dp),
++        color = MaterialTheme.colorScheme.surface,
++        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
++    ) {
++        Row(Modifier.padding(4.dp)) {
++            tabs.forEach { (label, icon) ->
++                Column(
++                    Modifier
++                        .weight(1f)
++                        .clip(RoundedCornerShape(10.dp))
++                        .background(if (label == selected) MaterialTheme.colorScheme.surfaceVariant else androidx.compose.ui.graphics.Color.Transparent)
++                        .clickable { onSelect(label) }
++                        .padding(vertical = 7.dp),
++                    horizontalAlignment = Alignment.CenterHorizontally
++                ) {
++                    androidx.compose.material3.Icon(icon, null)
++                    Text(com.winlator.cmod.ui.uiOptionLabel(label), style = MaterialTheme.typography.labelMedium, maxLines = 1)
++                }
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
-index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd5073784e14b19 100644
+index 6f742c1..5f04815 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
 @@ -270,7 +270,7 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
@@ -91429,7 +91991,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                  actions = {
                      Box {
                          IconButton(onClick = { presetsMenu = true }) { Icon(Icons.Outlined.Share, uiStr(R.string.ui_preset_presets)) }
-@@ -654,7 +653,8 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+@@ -654,22 +653,17 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
                              category, state, catalog, screenEntries, graphicsEntries, audioEntries,
                              wrapperEntries, localeEntries, soundFonts, gpuNames, fexPresets, boxPresets,
                              profiles, containers, ::environmentLabel, ::changeContainer, ::createContainer, ::enterContainer,
@@ -91439,7 +92001,25 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                          )
                      }
                  }
-@@ -680,7 +680,8 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
+             }
+         } else {
+             Column(Modifier.fillMaxSize().padding(padding)) {
+-                LazyRow(
+-                    Modifier.fillMaxWidth(),
+-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+-                ) {
+-                    items(categories) { item ->
+-                        ShortcutNavItemV2(item.label, item.icon, category == item.label) { category = item.label }
+-                    }
+-                }
++                if (categories.isNotEmpty()) com.winlator.cmod.ui.settings.YcfTabBar(
++                    categories.map { it.label to it.icon }, category
++                ) { category = it }
+                 LazyColumn(
+                     Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                     contentPadding = PaddingValues(bottom = 18.dp),
+@@ -680,7 +674,8 @@ internal fun ShortcutEditorV2(fragment: Fragment, shortcut: Shortcut, close: ()
                              category, state, catalog, screenEntries, graphicsEntries, audioEntries,
                              wrapperEntries, localeEntries, soundFonts, gpuNames, fexPresets, boxPresets,
                              profiles, containers, ::environmentLabel, ::changeContainer, ::createContainer, ::enterContainer,
@@ -91449,7 +92029,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                          )
                      }
                  }
-@@ -985,12 +986,13 @@ private fun ShortcutCategoryV2(
+@@ -985,38 +980,13 @@ private fun ShortcutCategoryV2(
      installRuntime: (String, String, (String) -> Unit) -> Unit,
      installDriver: (DriverOption) -> Unit,
      context: Context,
@@ -91461,14 +92041,40 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
 -        "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 -            SettingsCard { SettingText(uiStr(R.string.name), s.name) { s.name = it } }
 -            SettingsCard {
+-                val currentLabel = environmentLabel(s.container)
+-                if (containers.size > 1) {
+-                    val labels = containers.associate { it.id to environmentLabel(it) }
+-                    SettingChoice(uiStr(R.string.ui_environment), currentLabel, labels.values.toList()) { selected ->
+-                        labels.entries.firstOrNull { it.value == selected }?.key?.let(changeContainer)
+-                    }
+-                } else {
+-                    Row(
+-                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+-                        verticalAlignment = Alignment.CenterVertically
+-                    ) {
+-                        Column(Modifier.weight(1f)) {
+-                            Text(uiStr(R.string.ui_environment), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+-                            Text(currentLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+-                        }
+-                        IconButton(onClick = createContainer) { Icon(Icons.Outlined.Add, uiStr(R.string.ui_create_container)) }
+-                    }
+-                }
+-                SettingsDivider()
+-                Button(onClick = enterContainer, modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+-                    Icon(Icons.Outlined.PlayArrow, null)
+-                    Spacer(Modifier.size(7.dp))
+-                    Text(uiStr(R.string.ui_enter_container))
+-                }
+-            }
+-            if (s.shortcut.getExtra("steamAppId").toIntOrNull() != null &&
++    com.winlator.cmod.ui.settings.YcfGroup {
 +    for (category in if (category == "Hidden settings") listOf("GeneralHidden", "Video", "Compatibility", "Input", "Advanced") else listOf(category)) when (category) {
-+        "GeneralHidden", "General" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-+            if (category == "GeneralHidden") SettingsCard { SettingText(uiStr(R.string.name), s.name) { s.name = it } }
-+            if (category == "GeneralHidden") SettingsCard {
-                 val currentLabel = environmentLabel(s.container)
-                 if (containers.size > 1) {
-                     val labels = containers.associate { it.id to environmentLabel(it) }
-@@ -1026,7 +1028,7 @@ private fun ShortcutCategoryV2(
++        "GeneralHidden", "General" -> Column {
++            if (category == "General" && s.shortcut.getExtra("steamAppId").toIntOrNull() != null &&
+                 s.shortcut.getExtra("steamLaunchMode", "RealSteam") == "RealSteam"
+             ) {
+                 SettingsCard {
+@@ -1026,7 +996,7 @@ private fun ShortcutCategoryV2(
                      }
                  }
              }
@@ -91477,9 +92083,11 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                  AudioDriverOptions(
                      s.audio,
                      audioEntries,
-@@ -1040,16 +1042,7 @@ private fun ShortcutCategoryV2(
+@@ -1038,18 +1008,8 @@ private fun ShortcutCategoryV2(
+                     },
+                     onOptionsConfirmed = s::setAudioOptions
                  )
-                 SettingsDivider()
+-                SettingsDivider()
              }
 -            if (showHidden) SettingsCard {
 -                val hudEntries = listOf("Off", "Classic", "Modern")
@@ -91495,7 +92103,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                  val locale = localeDisplayValue(s.lcAll)
                  SettingChoice(uiStr(R.string.ui_locale_lc_all), locale, localeEntries) {
                      s.lcAll = normalizeLocaleValue(it)
-@@ -1061,12 +1054,8 @@ private fun ShortcutCategoryV2(
+@@ -1061,12 +1021,8 @@ private fun ShortcutCategoryV2(
                      s.midiSoundFont = if (it == "Disabled") "" else it; s.extra("midiSoundFont", s.midiSoundFont.ifBlank { null })
                  }
              }
@@ -91510,7 +92118,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                  SettingsCard {
                      var customScreenSelected by remember {
                          mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
-@@ -1089,54 +1078,74 @@ private fun ShortcutCategoryV2(
+@@ -1089,80 +1045,78 @@ private fun ShortcutCategoryV2(
                              if (Regex("\\d{2,5}x\\d{2,5}").matches(value.trim())) s.extra("screenSize", normalizeResolution(value))
                          }
                      }
@@ -91608,8 +92216,64 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
 -            if (showHidden) ShortcutGameSavesCard(s, context)
          }
  
-         "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-@@ -1309,12 +1318,6 @@ private fun ShortcutCategoryV2(
+-        "Video" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Video" -> Column {
+             SettingsCard {
+-                var customScreenSelected by remember {
+-                    mutableStateOf(screenEntries.none { normalizeResolution(it).equals(s.screen, true) })
+-                }
+-                val screenChoice = if (customScreenSelected) "Custom"
+-                else screenEntries.firstOrNull { normalizeResolution(it).equals(s.screen, true) } ?: "Custom"
+-                SettingChoice(uiStr(R.string.screen_size), screenChoice, screenEntries) {
+-                    if (it.equals("Custom", true)) {
+-                        customScreenSelected = true
+-                    } else {
+-                        customScreenSelected = false
+-                        s.screen = normalizeResolution(it)
+-                        s.extra("screenSize", s.screen)
+-                    }
+-                }
+-                if (screenChoice == "Custom") {
+-                    SettingsDivider()
+-                    SettingText(uiStr(R.string.ui_custom_resolution), s.screen) { value ->
+-                        s.screen = value
+-                        if (Regex("\\d{2,5}x\\d{2,5}").matches(value.trim())) s.extra("screenSize", normalizeResolution(value))
+-                    }
+-                }
+-                SettingsDivider()
+                 SettingChoice(uiStr(R.string.ui_display_server), s.displayServer,
+                     listOf("X11", "X++")) {
+                     s.displayServer = it
+@@ -1236,8 +1190,9 @@ private fun ShortcutCategoryV2(
+                     }
+                 }
+             }
+-            if (s.renderer == "Vulkan") {
++            if (s.renderer == "Vulkan" && s.frameGenEnabled) {
+                 FrameGenerationSettings(
++                    showToggle = false,
+                     engine = s.frameGenEngine,
+                     onEngineChanged = {
+                         s.frameGenEngine = it
+@@ -1269,7 +1224,7 @@ private fun ShortcutCategoryV2(
+                 SettingChoice(uiStr(R.string.graphics_driver), graphicsEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.graphicsDriver, true) } ?: s.graphicsDriver, graphicsEntries) {
+                     s.selectGraphicsDriver(StringUtils.parseIdentifier(it))
+                 }
+-                if (s.graphicsDriver.equals("freedreno", true)) {
++                if (s.graphicsDriver.equals("freedreno", true) && s.wrapper.contains("dxvk", true)) {
+                     SettingsDivider()
+                     SettingMappedChoice("Freedreno OpenGL", s.freedrenoVersion,
+                         com.winlator.cmod.contents.OpenGLDriverManager(context).versionLabels(s.freedrenoVersion)) {
+@@ -1277,7 +1232,7 @@ private fun ShortcutCategoryV2(
+                         s.extra("freedrenoVersion", it)
+                     }
+                 }
+-                catalog?.let { c ->
++                if (!s.wrapper.contains("dxvk", true)) catalog?.let { c ->
+                     SettingsDivider()
+                     SettingDriverChoice(uiStr(R.string.ui_driver_version), s.driverVersion, c.drivers, s.installing, installDriver) {
+                         s.driverVersion = it; s.graphics("version", it)
+@@ -1309,26 +1264,13 @@ private fun ShortcutCategoryV2(
                  SettingToggle(uiStr(R.string.ui_disable_present_wait), s.disablePresentWait) { s.disablePresentWait = it; s.graphics("disablePresentWait", if (it) "1" else "0") }
                  SettingsDivider()
                  SettingChoice(uiStr(R.string.ui_resource_type), s.resourceType, listOf("auto", "dmabuf", "ahb", "opaque")) { s.resourceType = it; s.graphics("resourceType", it) }
@@ -91622,16 +92286,58 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
              }
          }
  
-@@ -1359,8 +1362,6 @@ private fun ShortcutCategoryV2(
+-        "Compatibility" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Compatibility" -> Column {
+             SettingsCard {
+-                val shown = wrapperEntries.firstOrNull { StringUtils.parseIdentifier(it).equals(s.wrapper, true) } ?: s.wrapper
+-                SettingChoice(uiStr(R.string.dxwrapper), shown, wrapperEntries) { s.wrapper = StringUtils.parseIdentifier(it); s.extra("dxwrapper", s.wrapper) }
+                 if (s.wrapper.contains("dxvk", true)) {
+                     catalog?.let { c ->
+-                        val dxvkCatalog = filterDxvkForVkd3d(c.dxvk, s.vkd3dVersion)
+-                        SettingsDivider()
+-                        SettingInstallChoice(uiStr(R.string.dxvk_version), s.dxvkVersion, dxvkCatalog, s.installing, "DXVK",
+-                            { v -> installRuntime("DXVK", v) { installed -> s.selectDxvkVersion(installed) } }) { s.selectDxvkVersion(it) }
+-                        SettingsDivider()
+                         SettingInstallChoice(uiStr(R.string.vkd3d_version), s.vkd3dVersion, c.vkd3d, s.installing, "VKD3D",
+                             { v -> installRuntime("VKD3D", v) { installed ->
+                                 s.vkd3dVersion = installed
+@@ -1347,8 +1289,6 @@ private fun ShortcutCategoryV2(
+                     SettingsDivider()
+                     SettingChoice(uiStr(R.string.vkd3d_feature_level), s.vkd3dLevel, listOf("12_0", "12_1", "12_2", "11_1", "11_0", "10_1", "10_0", "9_3", "9_2", "9_1")) { s.vkd3dLevel = it; s.wrapperValue("vkd3dLevel", it) }
+                     SettingsDivider()
+-                    SettingText(uiStr(R.string.frame_rate), s.frameRate) { s.frameRate = it.filter(Char::isDigit).take(4); s.wrapperValue("framerate", s.frameRate.ifBlank { "0" }) }
+-                    SettingsDivider()
+                     SettingToggle(uiStr(R.string.ui_max_frame_latency), s.maxFrameLatency) { s.maxFrameLatency = it; s.wrapperValue("maxFrameLatency", if (it) "1" else "0") }
+                     val asyncMode = dxvkAsyncMode(s.dxvkVersion)
+                     if (asyncMode != DxvkAsyncMode.NONE) {
+@@ -1359,10 +1299,7 @@ private fun ShortcutCategoryV2(
                          SettingsDivider()
                          SettingToggle(uiStr(R.string.ui_async_cache), s.asyncCache) { s.asyncCache = it; s.wrapperValue("asyncCache", if (it) "1" else "0") }
                      }
 -                    SettingsDivider()
 -                    DDrawWrapperChoice(s.ddrawWrapper) { s.ddrawWrapper = it; s.wrapperValue("ddrawrapper", it) }
                  } else {
-                     SettingsDivider()
+-                    SettingsDivider()
                      SettingToggle(uiStr(R.string.ui_csmt), s.csmt) { s.csmt = it; s.wrapperValue("csmt", if (it) "3" else "0") }
-@@ -1398,7 +1399,7 @@ private fun ShortcutCategoryV2(
+                     SettingsDivider()
+                     SettingToggle(uiStr(R.string.strict_shader_math), s.strictShaderMath) { s.strictShaderMath = it; s.wrapperValue("strict_shader_math", if (it) "1" else "0") }
+@@ -1379,15 +1316,6 @@ private fun ShortcutCategoryV2(
+                     SettingChoice(uiStr(R.string.ui_32_bit_emulator), s.emulator, listOf("FEXCore", "WOWBox64")) {
+                         s.emulator = it; s.extra("emulator", if (it == "FEXCore") "FEXCore" else "Box64")
+                     }
+-                    catalog?.let { c ->
+-                        SettingsDivider()
+-                        SettingInstallChoice(uiStr(R.string.fexcore_version), s.fexVersion, c.fex, s.installing, "FEXCore",
+-                            { v -> installRuntime("FEXCore", v) { installed -> s.fexVersion = installed; s.extra("fexcoreVersion", installed) } }) {
+-                            s.fexVersion = it; s.extra("fexcoreVersion", it)
+-                        }
+-                    }
+-                    SettingsDivider()
+-                    SettingMappedChoice(uiStr(R.string.fexcore_preset), s.fexPreset, fexPresets) { s.fexPreset = it; s.extra("fexcorePreset", it) }
+                     SettingsDivider()
+                     val ssbsDefault = uiStr(R.string.ui_container_default_1_s, uiOptionLabel(if (s.container.isForceSsbs) "On" else "Off"))
+                     val ssbsOptions = listOf(ssbsDefault, "On", "Off")
+@@ -1398,11 +1326,10 @@ private fun ShortcutCategoryV2(
                          s.extra("forceSsbs", s.forceSsbs.ifEmpty { null })
                      }
                  }
@@ -91640,7 +92346,37 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                      catalog?.let { c ->
                          val versionCatalog = if (s.arm64) c.wow else c.box
                          val type = if (s.arm64) "WOWBox64" else "Box64"
-@@ -1453,12 +1454,8 @@ private fun ShortcutCategoryV2(
+-                        SettingsDivider()
+                         SettingInstallChoice(uiStr(R.string.ui_1_s_version, type), s.boxVersion, versionCatalog, s.installing, type,
+                             { v -> installRuntime(type, v) { installed -> s.boxVersion = installed; s.extra("box64Version", installed) } }) {
+                             s.boxVersion = it; s.extra("box64Version", it)
+@@ -1414,10 +1341,8 @@ private fun ShortcutCategoryV2(
+             }
+         }
+ 
+-        "Input" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Input" -> Column {
+             SettingsCard {
+-                SettingMappedChoice(uiStr(R.string.ui_controls_profile), s.controlsProfile, profiles) { s.controlsProfile = it; s.extra("controlsProfile", it.takeUnless { id -> id == "0" }) }
+-                SettingsDivider()
+                 SettingToggle(uiStr(R.string.ui_exclusive_input), s.exclusive) {
+                     s.exclusive = it
+                     if (!it) { s.xinput = true; s.dinput = true } else if (s.xinput && s.dinput) s.dinput = false
+@@ -1438,11 +1363,11 @@ private fun ShortcutCategoryV2(
+             }
+         }
+ 
+-        "Environment" -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        "Environment" -> Column {
+             EnvironmentVariablesEditor(s.envVars, onChanged = { s.setEnvironment(it) })
+         }
+ 
+-        else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
++        else -> Column {
+             if (showHidden) SettingsCard {
+                 val startupEntries = listOf(
+                     "Normal (Load all services)",
+@@ -1453,12 +1378,8 @@ private fun ShortcutCategoryV2(
                      s.startup = startupEntries.indexOf(it).coerceAtLeast(0); s.extra("startupSelection", s.startup.toString())
                  }
              }
@@ -91654,7 +92390,15 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
              }
              if (showHidden) com.winlator.cmod.ui.settings.CodecsSettings(s.builtinDecoder, s.softwareDecoding,
                  { s.builtinDecoder = it; s.extra("builtinDecoder", it) },
-@@ -1631,6 +1628,10 @@ private fun renameShortcutV2(shortcut: Shortcut, requested: String) {
+@@ -1492,6 +1413,7 @@ private fun ShortcutCategoryV2(
+             }
+         }
+     }
++    }
+ }
+ 
+ @Composable
+@@ -1631,6 +1553,10 @@ private fun renameShortcutV2(shortcut: Shortcut, requested: String) {
      val target = File(parent, "$clean.$ext")
      if (target.exists() || !shortcut.file.renameTo(target)) return
  
@@ -91665,7 +92409,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
      val oldLink = File(parent, "$oldName.lnk")
      if (oldLink.isFile) {
          val newLink = File(parent, "$clean.lnk")
-@@ -1645,40 +1646,24 @@ private fun renameShortcutV2(shortcut: Shortcut, requested: String) {
+@@ -1645,40 +1571,24 @@ private fun renameShortcutV2(shortcut: Shortcut, requested: String) {
  @Composable
  internal fun ShortcutQuickMenu(
      shortcut: Shortcut,
@@ -91716,7 +92460,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
      if (confirmRemove) {
          AlertDialog(
              onDismissRequest = { confirmRemove = false; onDismiss() },
-@@ -1690,6 +1675,21 @@ internal fun ShortcutQuickMenu(
+@@ -1690,6 +1600,21 @@ internal fun ShortcutQuickMenu(
          return
      }
  
@@ -91738,7 +92482,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
      androidx.compose.ui.window.Popup(
          alignment = Alignment.Center,
          onDismissRequest = onDismiss,
-@@ -1709,39 +1709,22 @@ internal fun ShortcutQuickMenu(
+@@ -1709,39 +1634,22 @@ internal fun ShortcutQuickMenu(
                      .verticalScroll(rememberScrollState())
                      .padding(vertical = 8.dp)
              ) {
@@ -91794,7 +92538,7 @@ index 6f742c1587cd1ab42dca9aee413603cb5c230dde..419b00121bda50e17973401d8bd50737
                  QuickMenuRow("Remove", null, destructive = true) { confirmRemove = true }
              }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java b/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
-index 02e9d602ed9f7f4e1104d6cb53b9be1abe784b07..aae7733b0a51897d1c68594cf30654be12259766 100644
+index 02e9d60..aae7733 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/IngameSidebarThemeLayout.java
 @@ -53,9 +53,12 @@ public class IngameSidebarThemeLayout extends FrameLayout {
@@ -91812,7 +92556,7 @@ index 02e9d602ed9f7f4e1104d6cb53b9be1abe784b07..aae7733b0a51897d1c68594cf30654be
          else if ("blue".equals(theme)) overlay = R.style.IngameSidebarTheme_Blue;
          else if ("red".equals(theme)) overlay = R.style.IngameSidebarTheme_Red;
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
-index fa1b844b8bf0090e3473e2713fb74c68f24d51b0..1944c5f840129ce5bf96f3e14afcd78914a546d4 100644
+index fa1b844..1944c5f 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinZComponents.kt
 @@ -30,11 +30,11 @@ import androidx.compose.foundation.verticalScroll
@@ -91833,7 +92577,7 @@ index fa1b844b8bf0090e3473e2713fb74c68f24d51b0..1944c5f840129ce5bf96f3e14afcd789
  val DialogScrimColor = Color.Black.copy(alpha = 0.5f)
  @Composable fun isCompactDialogHeight() = LocalConfiguration.current.screenHeightDp < 480
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
-index 7f9e556e835a7059065ed722da6dbdfa2153d685..0df5a509e4bb4fc7f41ed63cd3ec0fe36629b23f 100644
+index 7f9e556..0df5a50 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinZTheme.kt
 @@ -16,6 +16,9 @@ import androidx.compose.material3.Shapes
@@ -92030,7 +92774,7 @@ index 7f9e556e835a7059065ed722da6dbdfa2153d685..0df5a509e4bb4fc7f41ed63cd3ec0fe3
              toolbar?.navigationIcon = toolbar?.navigationIcon?.mutate()?.apply { setTint(onSurface) }
              toolbar?.menu?.let { menu ->
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt
-index e0b9c27dbae76af840a4e50acb209e268f53b017..4941c6fc62f4985caea84b95634206a3bdf4e739 100644
+index e0b9c27..4941c6f 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorLegacyTheme.kt
 @@ -1,6 +1,7 @@
@@ -92049,7 +92793,7 @@ index e0b9c27dbae76af840a4e50acb209e268f53b017..4941c6fc62f4985caea84b95634206a3
 +    @JvmStatic fun isLight(context: Context): Boolean = colors(context).background.luminance() > 0.5f
  }
 diff --git a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
-index 03802719311fba3a31d255e95af916b0e59b3e08..0adccb1522f7899ad0f3c7a2e4cdcb5cd54d8c5e 100644
+index 0380271..852c9f0 100644
 --- a/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
 +++ b/app/src/main/java/com/winlator/cmod/ui/theme/WinlatorThemePicker.kt
 @@ -13,6 +13,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
@@ -92085,15 +92829,26 @@ index 03802719311fba3a31d255e95af916b0e59b3e08..0adccb1522f7899ad0f3c7a2e4cdcb5c
              ThemeChoiceRow(
                  theme = theme,
                  selected = theme == selected,
-@@ -131,6 +148,7 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
+@@ -131,13 +148,15 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
      val context = LocalContext.current
      val current = WinlatorThemeManager.currentTheme()
      var expanded by remember { mutableStateOf(false) }
 +    var customDialog by remember { mutableStateOf(false) }
  
++    val grouped = com.winlator.cmod.ui.settings.LocalYcfGrouped.current
      Surface(
          onClick = { expanded = true },
-@@ -187,11 +205,103 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
+         modifier = modifier.fillMaxWidth(),
+-        shape = RoundedCornerShape(12.dp),
+-        color = MaterialTheme.colorScheme.surface,
+-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
++        shape = RoundedCornerShape(if (grouped) 0.dp else 12.dp),
++        color = if (grouped) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface,
++        border = if (grouped) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+         tonalElevation = 0.dp
+     ) {
+         Row(
+@@ -187,8 +206,100 @@ fun WinlatorThemePreferenceCard(modifier: Modifier = Modifier) {
                  Spacer(Modifier.size(12.dp))
                  WinlatorThemeChoices(
                      selected = current,
@@ -92102,10 +92857,10 @@ index 03802719311fba3a31d255e95af916b0e59b3e08..0adccb1522f7899ad0f3c7a2e4cdcb5c
 +                        WinlatorThemeManager.setTheme(context, it)
 +                        if (it == WinlatorThemeType.CUSTOM) customDialog = true
 +                    }
-                 )
-             }
-         }
-     }
++                )
++            }
++        }
++    }
 +
 +    if (customDialog) CustomThemeDialog(onDismiss = { customDialog = false })
 +}
@@ -92184,7 +92939,7 @@ index 03802719311fba3a31d255e95af916b0e59b3e08..0adccb1522f7899ad0f3c7a2e4cdcb5c
 +                    value = sat,
 +                    onChange = { sat = it.coerceAtLeast(0.1f); applyTheme() },
 +                    brush = Brush.horizontalGradient(listOf(Color.hsv(hue * 360f, 0.1f, 1f), Color.hsv(hue * 360f, 1f, 1f)))
-+                )
+                 )
 +                Row(verticalAlignment = Alignment.CenterVertically) {
 +                    Text("Light mode", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
 +                    Switch(checked = light, onCheckedChange = { light = it; applyTheme() })
@@ -92192,13 +92947,10 @@ index 03802719311fba3a31d255e95af916b0e59b3e08..0adccb1522f7899ad0f3c7a2e4cdcb5c
 +                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
 +                    TextButton(onClick = onDismiss) { Text("Done") }
 +                }
-+            }
-+        }
-+    }
- }
- 
- internal data class ThemePreviewColors(
-@@ -226,4 +336,6 @@ internal fun winlatorThemePreview(theme: WinlatorThemeType): ThemePreviewColors
+             }
+         }
+     }
+@@ -226,4 +337,6 @@ internal fun winlatorThemePreview(theme: WinlatorThemeType): ThemePreviewColors
          background = Color(0xFF0E0A13), surface = Color(0xFF241C2D),
          accent = Color(0xFFD0BCFF), outline = Color(0xFF675A78)
      )
@@ -92206,7 +92958,7 @@ index 03802719311fba3a31d255e95af916b0e59b3e08..0adccb1522f7899ad0f3c7a2e4cdcb5c
 +        winlatorColorScheme(theme).let { ThemePreviewColors(it.background, it.surface, it.primary, it.outlineVariant) }
  }
 diff --git a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
-index 1d46e6ca7573afcac17140dbe3a70807d3311c5a..336d958077892b765b2ef5c5ca0ba29cb086dbd7 100644
+index 1d46e6c..336d958 100644
 --- a/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 +++ b/app/src/main/java/com/winlator/cmod/winhandler/TaskManagerSidebar.java
 @@ -57,6 +57,10 @@ public class TaskManagerSidebar implements OnGetProcessInfoListener {
@@ -92341,7 +93093,7 @@ index 1d46e6ca7573afcac17140dbe3a70807d3311c5a..336d958077892b765b2ef5c5ca0ba29c
          });
          dialog.show();
 diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
-index fce26720d1027ba2b3ce2fe3a6d014234b55c43d..3833c3328fa10c8f07e821b891ae584a46e6183e 100644
+index fce2672..3833c33 100644
 --- a/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
 +++ b/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java
 @@ -143,6 +143,7 @@ public abstract class ImageFsInstaller {
@@ -92414,7 +93166,7 @@ index fce26720d1027ba2b3ce2fe3a6d014234b55c43d..3833c3328fa10c8f07e821b891ae584a
          ImageFs imageFs = ImageFs.find(activity);
          
 diff --git a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
-index c372ed54a0f34466d20ea0e2dfd5b9c05e0cda9e..391918fdfd3712ebec77b9e647db8569fd7cb833 100644
+index c372ed5..391918f 100644
 --- a/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
 +++ b/app/src/main/java/com/winlator/cmod/xenvironment/components/GuestProgramLauncherComponent.java
 @@ -533,6 +533,23 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
@@ -93082,7 +93834,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/app/src/main/res/drawable/ycf_launcher_foreground.xml b/app/src/main/res/drawable/ycf_launcher_foreground.xml
-index 875d325b28450510a807fe58f474e9f83fd00941..2aa1600d68856e692fe7705db57b1f28382380a2 100644
+index 875d325..2aa1600 100644
 --- a/app/src/main/res/drawable/ycf_launcher_foreground.xml
 +++ b/app/src/main/res/drawable/ycf_launcher_foreground.xml
 @@ -7,7 +7,7 @@
@@ -93110,7 +93862,7 @@ index 875d325b28450510a807fe58f474e9f83fd00941..2aa1600d68856e692fe7705db57b1f28
          android:pathData="M54,54m-4.2,0a4.2,4.2 0,1 1,8.4 0a4.2,4.2 0,1 1,-8.4 0" />
  </vector>
 diff --git a/app/src/main/res/layout-land/main_activity.xml b/app/src/main/res/layout-land/main_activity.xml
-index f22d6f90746c737fc0e5b654485d1efedc6edcf1..b777a0cee86a921c871ab4f5c2a2af683a94f49a 100644
+index f22d6f9..b777a0c 100644
 --- a/app/src/main/res/layout-land/main_activity.xml
 +++ b/app/src/main/res/layout-land/main_activity.xml
 @@ -13,17 +13,29 @@
@@ -93153,7 +93905,7 @@ index f22d6f90746c737fc0e5b654485d1efedc6edcf1..b777a0cee86a921c871ab4f5c2a2af68
          <FrameLayout
              android:id="@+id/FLFragmentContainer"
 diff --git a/app/src/main/res/layout/left_sidebar_original.xml b/app/src/main/res/layout/left_sidebar_original.xml
-index 9b65e07506602ec8694739ba2518bf77fc5ea6e3..954ded7f6a638ff12523a6aede0ef75405747b69 100644
+index 9b65e07..ebcf165 100644
 --- a/app/src/main/res/layout/left_sidebar_original.xml
 +++ b/app/src/main/res/layout/left_sidebar_original.xml
 @@ -685,6 +685,31 @@
@@ -93188,8 +93940,26 @@ index 9b65e07506602ec8694739ba2518bf77fc5ea6e3..954ded7f6a638ff12523a6aede0ef754
                  <Switch
                      android:id="@+id/SWRelativeMouse"
                      android:layout_width="match_parent"
+@@ -709,6 +734,17 @@
+                     android:tag="i18n/ui_hide_cursor"
+                     android:textColor="#FFFFFF"
+                     android:textSize="15sp" />
++                <Switch
++                    android:id="@+id/SWScreenTouch"
++                    android:layout_width="match_parent"
++                    android:layout_height="56dp"
++                    android:layout_marginTop="10dp"
++                    android:background="@drawable/sidebar_card"
++                    android:paddingStart="14dp"
++                    android:paddingEnd="14dp"
++                    android:text="Screen touch"
++                    android:textColor="#FFFFFF"
++                    android:textSize="15sp" />
+                 <Switch
+                     android:id="@+id/SWDisableMouse"
+                     android:layout_width="match_parent"
 diff --git a/app/src/main/res/layout/main_activity.xml b/app/src/main/res/layout/main_activity.xml
-index 2e4f795e596b6867c6b8617189607c7a8ab55007..7f85eb1cfe752c361a6a4534fe1f9f2ee9610240 100644
+index 2e4f795..7f85eb1 100644
 --- a/app/src/main/res/layout/main_activity.xml
 +++ b/app/src/main/res/layout/main_activity.xml
 @@ -13,16 +13,28 @@
@@ -93230,9 +94000,22 @@ index 2e4f795e596b6867c6b8617189607c7a8ab55007..7f85eb1cfe752c361a6a4534fe1f9f2e
  
          <FrameLayout
              android:id="@+id/FLFragmentContainer"
+diff --git a/app/src/main/res/values-en/ui_strings.xml b/app/src/main/res/values-en/ui_strings.xml
+index bb3e6d1..7bf41a3 100644
+--- a/app/src/main/res/values-en/ui_strings.xml
++++ b/app/src/main/res/values-en/ui_strings.xml
+@@ -236,7 +236,7 @@
+   <string name="ui_sharpness_denoise">"Sharpness Denoise"</string>
+   <string name="ui_shortcut_export_path">"Shortcut Export Path"</string>
+   <string name="ui_shortcut_settings">"Shortcut settings"</string>
+-  <string name="ui_simulated_touchscreen">"Simulated Touchscreen"</string>
++  <string name="ui_simulated_touchscreen">"Screen touch"</string>
+   <string name="ui_skip">"Skip"</string>
+   <string name="ui_stick_radius">"Stick radius"</string>
+   <string name="ui_storage_usage">"Storage usage"</string>
 diff --git a/app/src/main/res/values-v31/ycf_sidebar_you.xml b/app/src/main/res/values-v31/ycf_sidebar_you.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..aab28ae7f16de83fc5265089a5a4e3b4e51925bb
+index 0000000..aab28ae
 --- /dev/null
 +++ b/app/src/main/res/values-v31/ycf_sidebar_you.xml
 @@ -0,0 +1,16 @@
@@ -93253,7 +94036,7 @@ index 0000000000000000000000000000000000000000..aab28ae7f16de83fc5265089a5a4e3b4
 +    </style>
 +</resources>
 diff --git a/app/src/main/res/values/arrays.xml b/app/src/main/res/values/arrays.xml
-index d17bae8e8154748438445a0756b881f7a9926b88..1f1524f434d7ba4614748e76a9df26ffe23ac8ed 100644
+index d17bae8..1f1524f 100644
 --- a/app/src/main/res/values/arrays.xml
 +++ b/app/src/main/res/values/arrays.xml
 @@ -13,14 +13,20 @@
@@ -93277,8 +94060,21 @@ index d17bae8e8154748438445a0756b881f7a9926b88..1f1524f434d7ba4614748e76a9df26ff
      </string-array>
      <string-array name="graphics_driver_entries">
          <item>Wrapper</item>
+diff --git a/app/src/main/res/values/ui_strings.xml b/app/src/main/res/values/ui_strings.xml
+index bb3e6d1..7bf41a3 100644
+--- a/app/src/main/res/values/ui_strings.xml
++++ b/app/src/main/res/values/ui_strings.xml
+@@ -236,7 +236,7 @@
+   <string name="ui_sharpness_denoise">"Sharpness Denoise"</string>
+   <string name="ui_shortcut_export_path">"Shortcut Export Path"</string>
+   <string name="ui_shortcut_settings">"Shortcut settings"</string>
+-  <string name="ui_simulated_touchscreen">"Simulated Touchscreen"</string>
++  <string name="ui_simulated_touchscreen">"Screen touch"</string>
+   <string name="ui_skip">"Skip"</string>
+   <string name="ui_stick_radius">"Stick radius"</string>
+   <string name="ui_storage_usage">"Storage usage"</string>
 diff --git a/app/src/main/res/values/ycf_colors.xml b/app/src/main/res/values/ycf_colors.xml
-index 1dcdc1d522e6d351d9a117f8e308b7bee0679de0..b20d5c1a373edd0296f339c94477c83af1b9dbe5 100644
+index 1dcdc1d..b20d5c1 100644
 --- a/app/src/main/res/values/ycf_colors.xml
 +++ b/app/src/main/res/values/ycf_colors.xml
 @@ -1,4 +1,4 @@
@@ -93289,7 +94085,7 @@ index 1dcdc1d522e6d351d9a117f8e308b7bee0679de0..b20d5c1a373edd0296f339c94477c83a
  </resources>
 diff --git a/app/src/main/res/values/ycf_sidebar_you.xml b/app/src/main/res/values/ycf_sidebar_you.xml
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9a6bce58770b7e4123990c099e5513b88914e97
+index 0000000..a9a6bce
 --- /dev/null
 +++ b/app/src/main/res/values/ycf_sidebar_you.xml
 @@ -0,0 +1,17 @@
