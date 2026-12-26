@@ -1,0 +1,136 @@
+# Packs the patched source (code and texts only) so it is small enough to share. Builds nothing.
+name: export source
+on:
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout this repo (ycf.patch lives here)
+        uses: actions/checkout@v4
+
+      - name: Fetch Winlator NeuralScale v5.0-neuralscale-r1
+        run: |
+          git clone --depth 1 --recurse-submodules --shallow-submodules \
+            --branch v5.0-neuralscale-r1 \
+            https://github.com/michaelisomer-cyber/Winlator-NeuralScale.git src
+
+      - name: Apply patches (in order)
+        working-directory: src
+        run: |
+          for p in ../ycf.patch ../ycf2.patch ../ycf3.patch ../ycf4.patch ../ycf5.patch ../ycf6.patch ../ycf7.patch ../ycf8.patch; do
+            echo "== applying $p"
+            git apply --ignore-whitespace --whitespace=nowarn "$p"
+          done
+          # fail early with a clear message if ycf.patch in the repo is an old copy
+          test -f app/src/main/res/mipmap/ycf_launcher.xml \
+            || { echo "ERROR: ycf.patch in the repo is outdated (launcher icon files missing)"; exit 1; }
+          if grep -q 'preBuild.dependsOn(downloadProton)' app/build.gradle; then
+            echo "ERROR: ycf.patch in the repo is outdated (downloadProton still in build.gradle)"; exit 1
+          fi
+
+      - name: Shortcut / container page tweaks (script)
+        working-directory: src
+        run: |
+          cat > "$RUNNER_TEMP/ycf_tweaks.py" <<'PY'
+          import sys, re
+          mode, p = sys.argv[1], sys.argv[2]
+          s = open(p, encoding="utf-8").read()
+
+          def skip_str(s, i):
+              q = s[i]
+              i += 1
+              while i < len(s):
+                  if s[i] == "\\":
+                      i += 2
+                      continue
+                  if s[i] == q:
+                      return i + 1
+                  i += 1
+              return i
+
+          def match(s, i, o, c):
+              # s[i] == o; returns index just after the matching c
+              depth = 0
+              while i < len(s):
+                  ch = s[i]
+                  if ch in "\"'":
+                      i = skip_str(s, i)
+                      continue
+                  if ch == o:
+                      depth += 1
+                  elif ch == c:
+                      depth -= 1
+                      if depth == 0:
+                          return i + 1
+                  i += 1
+              raise ValueError("unbalanced")
+
+          def enclosing_card(s, pos, lo):
+              k = pos
+              while True:
+                  k = s.rfind("SettingsCard {", lo, k)
+                  if k < 0:
+                      raise ValueError("no card")
+                  end = match(s, k + len("SettingsCard "), "{", "}")
+                  if end > pos:
+                      return k, end
+                  k -= 1
+
+          if mode == "shortcut":
+              try:
+                  g = s.index('"General" -> Column(')
+                  e = s.index("environmentLabel(s.container)", g)
+                  k, end = enclosing_card(s, e, g)
+                  s = s[:k] + "if (showHidden) " + s[k:]
+                  print("ycf-tweaks: Environment card hidden")
+              except Exception as ex:
+                  print("ycf-tweaks WARNING (environment):", ex)
+              try:
+                  old = "ExecArgumentsEditorV2(s.execArgs)"
+                  assert old in s, "not found"
+                  s = s.replace(old, "if (showHidden) " + old, 1)
+                  print("ycf-tweaks: Exec arguments hidden")
+              except Exception as ex:
+                  print("ycf-tweaks WARNING (exec args):", ex)
+              try:
+                  pat = re.compile(r"SettingsCard \{ SettingText\(uiStr\(R\.string\.name\), s\.name\) \{ s\.name = it \} \}")
+                  assert pat.search(s), "name card not found"
+                  s = pat.sub("SettingsCard {\n                SettingText(uiStr(R.string.name), s.name) { s.name = it }\n                SettingsDivider()\n                com.winlator.cmod.ui.settings.YcfArtworkRow(s.shortcut)\n            }", s, count=1)
+                  print("ycf-tweaks: game image row added")
+              except Exception as ex:
+                  print("ycf-tweaks WARNING (artwork):", ex)
+
+          try:
+              g = s.index('"General" -> Column(')
+              a = s.index("AudioDriverOptions(", g)
+              k, end = enclosing_card(s, a, g)
+              card = s[k:end]
+              inner = card[card.index("{") + 1:-1]
+              inner = inner.rstrip()
+              if inner.endswith("SettingsDivider()"):
+                  inner = inner[:-len("SettingsDivider()")].rstrip()
+              marker = "// YCF_REST_CARD"
+              assert marker in s, "marker missing"
+              s = s[:k] + "if (showHidden) " + s[k:]
+              s = s.replace(marker, inner.strip("\n"), 1)
+              print("ycf-tweaks: Audio driver moved into the last card")
+          except Exception as ex:
+              print("ycf-tweaks WARNING (audio):", ex)
+
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          python3 "$RUNNER_TEMP/ycf_tweaks.py" shortcut app/src/main/java/com/winlator/cmod/ui/shortcut/ShortcutEditorV2.kt
+          python3 "$RUNNER_TEMP/ycf_tweaks.py" container app/src/main/java/com/winlator/cmod/ui/container/ContainerEditorV2.kt
+
+      - name: Pack code only
+        working-directory: src
+        run: |
+          zip -q -9 -r ../ycf-source.zip app/src/main/java app/src/main/AndroidManifest.xml app/build.gradle \
+            app/src/main/res/values app/src/main/res/layout* app/src/main/res/menu app/src/main/res/xml \
+            -x '*.so' '*.png' '*.webp'
+          ls -lh ../ycf-source.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: ycf-source, path: ycf-source.zip, compression-level: 0 }
